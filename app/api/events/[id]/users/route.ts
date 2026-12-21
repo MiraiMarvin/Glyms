@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requireAuthUser } from "@/lib/server-auth";
+import { assertEventAccess } from "@/lib/event-access";
+import { getUserCompanyId, isCompanyAdmin } from "@/lib/company-access";
 
 function getEventIdFromUrl(req: NextRequest): bigint | null {
   const url = new URL(req.url);
@@ -27,9 +30,41 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: "Invalid event ID" }, { status: 400 });
     }
 
+    const auth = await requireAuthUser(request);
+    if (!auth.ok) {
+      return NextResponse.json({ message: auth.error }, { status: auth.status });
+    }
+
     const { userId } = await request.json();
     if (!userId) {
       return NextResponse.json({ message: "userId is required" }, { status: 400 });
+    }
+
+    const event = await prisma.event.findUnique({
+      where: { id: eventId },
+      select: {
+        createdById: true,
+        User_Event_createdByIdToUser: { select: { companyId: true } },
+      },
+    });
+    if (!event) {
+      return NextResponse.json({ message: "Événement non trouvé" }, { status: 404 });
+    }
+
+    const companyId = event.User_Event_createdByIdToUser?.companyId;
+    const canManage =
+      event.createdById === auth.userId ||
+      (await isCompanyAdmin(auth.userId.toString(), companyId));
+    if (!canManage) {
+      return NextResponse.json({ message: "Accès refusé" }, { status: 403 });
+    }
+
+    const targetCompanyId = await getUserCompanyId(String(userId));
+    if (!companyId || targetCompanyId !== companyId) {
+      return NextResponse.json(
+        { message: "Cet utilisateur ne fait pas partie de votre entreprise" },
+        { status: 403 }
+      );
     }
 
     await prisma.event.update({
@@ -65,6 +100,16 @@ export async function GET(req: NextRequest) {
     const segments = url.pathname.split("/").filter(Boolean);
     const id = segments[segments.length - 2]; // pour /api/events/[id]/users
     const eventId = BigInt(id);
+
+    const auth = await requireAuthUser(req);
+    if (!auth.ok) {
+      return NextResponse.json({ message: auth.error }, { status: auth.status });
+    }
+
+    const access = await assertEventAccess(eventId, auth.userId.toString());
+    if (!access.ok) {
+      return NextResponse.json({ message: "Accès refusé" }, { status: access.status });
+    }
 
     const event = await prisma.event.findUnique({
       where: { id: eventId },

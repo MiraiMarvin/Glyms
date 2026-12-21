@@ -45,3 +45,18 @@ export async function requireTeamInUserCompany(
   }
   return null;
 }
+
+export async function isCompanyAdmin(
+  authUserId: string,
+  companyId: bigint | null | undefined
+): Promise<boolean> {
+  if (companyId == null) return false;
+  const user = await prisma.user.findUnique({
+    where: { id: BigInt(authUserId) },
+    select: { role: true, companyId: true },
+  });
+  return (
+    user?.companyId === companyId &&
+    ["ADMIN", "SUPER_ADMIN"].includes(user.role)
+  );
+}

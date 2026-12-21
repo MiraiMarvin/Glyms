@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAuthUser } from "@/lib/server-auth";
 
 
 // ✅ Mapping des types de lieux vers des types valides pour Nearby Search
@@ -52,9 +53,29 @@ interface GooglePlace {
   place_type?: string;
 }
 
+async function resolvePhotoUrl(
+  reference: string,
+  apiKey: string,
+): Promise<string | null> {
+  try {
+    const response = await fetch(
+      `https://maps.googleapis.com/maps/api/place/photo?maxwidth=400&photo_reference=${encodeURIComponent(reference)}&key=${apiKey}`,
+      { redirect: "manual" },
+    );
+    return response.headers.get("location");
+  } catch {
+    return null;
+  }
+}
+
 export async function POST(request: Request) {
   const startTime = Date.now();
   try {
+    const auth = await requireAuthUser(request);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
     const { city, placeTypes, radius = 5000, eventId } = await request.json();
 
     // Log de début de requête
@@ -102,13 +123,6 @@ export async function POST(request: Request) {
         { status: 500 },
       );
     }
-
-    // Log (sans exposer la clé complète)
-    const apiKeyPreview =
-      apiKey.substring(0, 10) + "..." + apiKey.substring(apiKey.length - 4);
-    console.log(
-      `🔑 [Places API] Clé API utilisée: ${apiKeyPreview} (longueur: ${apiKey.length})`,
-    );
 
     // Étape 1: Geocoder la ville pour obtenir les coordonnées
     const geocodeUrl = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(city)}&key=${apiKey}`;
@@ -481,7 +495,11 @@ export async function POST(request: Request) {
     );
 
     // Formater les résultats
-    const formattedPlaces = placesWithDetails.map((place) => {
+    const formattedPlaces = await Promise.all(placesWithDetails.map(async (place) => {
+      const photo = place.photos?.[0];
+      const photoUrl = photo
+        ? await resolvePhotoUrl(photo.photo_reference, apiKey)
+        : null;
       return {
         id: place.place_id,
         name: place.name,
@@ -492,15 +510,14 @@ export async function POST(request: Request) {
         placeType: place.place_type,
         location: place.geometry.location,
         photos:
-          place.photos?.slice(0, 1).map((photo) => ({
-            reference: photo.photo_reference,
-            url: `https://maps.googleapis.com/maps/api/place/photo?maxwidth=400&photo_reference=${photo.photo_reference}&key=${apiKey}`,
-          })) || [],
+          photo && photoUrl
+            ? [{ reference: photo.photo_reference, url: photoUrl }]
+            : [],
         priceLevel: place.price_level ?? null, // Explicitement null si undefined
         openNow: place.opening_hours?.open_now,
         website: place.website || undefined,
       };
-    });
+    }));
 
     const duration = Date.now() - startTime;
 

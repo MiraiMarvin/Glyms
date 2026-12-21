@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { isCronRequest } from "@/lib/cron-auth";
 
-export async function POST() {
+export async function POST(request: Request) {
+  if (!isCronRequest(request)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     // Calculer la date de demain (24h à partir de maintenant)
     const now = new Date();
@@ -80,7 +85,11 @@ export async function POST() {
 }
 
 // GET endpoint pour tester/vérifier les événements à venir
-export async function GET() {
+export async function GET(request: Request) {
+  if (!isCronRequest(request)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const now = new Date();
     const tomorrow = new Date(now);

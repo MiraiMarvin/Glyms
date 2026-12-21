@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAuthUser } from "@/lib/server-auth";
+import {
+  getTeamCompanyId,
+  isCompanyAdmin,
+  requireTeamInUserCompany,
+} from "@/lib/company-access";
 
 function safeJson(obj: unknown) {
   return JSON.parse(
@@ -16,6 +22,14 @@ export async function GET(
 ) {
   try {
     const { id: teamId } = await params;
+
+    const auth = await requireAuthUser(request);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
+    const denied = await requireTeamInUserCompany(auth.userId.toString(), BigInt(teamId));
+    if (denied) return denied;
 
     const users = await prisma.user.findMany({
       where: {
@@ -50,12 +64,23 @@ export async function POST(
       return NextResponse.json({ error: "Liste d'IDs utilisateur requise" }, { status: 400 });
     }
 
+    const auth = await requireAuthUser(request);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
+    const companyId = await getTeamCompanyId(BigInt(teamId));
+    if (!(await isCompanyAdmin(auth.userId.toString(), companyId))) {
+      return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+    }
+
     // Ajouter les utilisateurs à la team
     const result = await prisma.user.updateMany({
       where: {
         id: {
           in: userIds.map(id => BigInt(id))
-        }
+        },
+        companyId
       },
       data: {
         teamId: BigInt(teamId)
@@ -83,6 +108,16 @@ export async function DELETE(
 
     if (!userIds || !Array.isArray(userIds)) {
       return NextResponse.json({ error: "Liste d'IDs utilisateur requise" }, { status: 400 });
+    }
+
+    const auth = await requireAuthUser(request);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
+    const companyId = await getTeamCompanyId(BigInt(teamId));
+    if (!(await isCompanyAdmin(auth.userId.toString(), companyId))) {
+      return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
     }
 
     // Retirer les utilisateurs de la team (mettre teamId à null)

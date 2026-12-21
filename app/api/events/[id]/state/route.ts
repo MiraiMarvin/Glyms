@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/lib/server-auth";
+import { isCompanyAdmin } from "@/lib/company-access";
 
 function safeJson(obj: unknown) {
   return JSON.parse(
@@ -32,6 +33,7 @@ export async function PATCH(
       select: {
         id: true,
         createdById: true,
+        User_Event_createdByIdToUser: { select: { companyId: true } },
         isSpecificPlace: true,
         categoryId: true,
         selectedGoogleTags: { select: { id: true } },
@@ -50,7 +52,10 @@ export async function PATCH(
       );
     }
     const isCreator = currentEvent.createdById === auth.id;
-    const isAdmin = ["ADMIN", "SUPER_ADMIN"].includes(auth.role ?? "");
+    const isAdmin = await isCompanyAdmin(
+      auth.id.toString(),
+      currentEvent.User_Event_createdByIdToUser?.companyId,
+    );
     if (!isCreator && !isAdmin) {
       return NextResponse.json(
         { message: "Seul le créateur ou un administrateur peut changer l'état" },

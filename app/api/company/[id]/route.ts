@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { generateETag, isNotModified, addCacheHeaders, CACHE_STRATEGIES } from "@/lib/cache-utils";
+import { requireAuthUser } from "@/lib/server-auth";
+import { requireSameCompany } from "@/lib/company-access";
 
 export async function GET(
   request: NextRequest,
@@ -15,6 +17,14 @@ export async function GET(
         { status: 400 }
       );
     }
+
+    const auth = await requireAuthUser(request);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
+    const denied = await requireSameCompany(auth.userId.toString(), id);
+    if (denied) return denied;
 
     const company = await prisma.company.findUnique({
       where: {
@@ -47,7 +57,7 @@ export async function GET(
 
     // Créer la réponse avec les headers de cache
     const response = NextResponse.json(companyData, { status: 200 });
-    return addCacheHeaders(response, CACHE_STRATEGIES.STATIC_DATA, etag);
+    return addCacheHeaders(response, CACHE_STRATEGIES.USER_DATA, etag);
   } catch (error) {
     console.error("Error fetching company:", error);
     return NextResponse.json(

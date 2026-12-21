@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAuthUser } from "@/lib/server-auth";
+import { isCompanyAdmin, requireSameCompany } from "@/lib/company-access";
 
 function safeJson(obj: unknown) {
   return JSON.parse(
@@ -16,9 +18,17 @@ export async function GET(request: Request) {
     const companyId = searchParams.get('companyId');
 
 
+    const auth = await requireAuthUser(request);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
     if (!companyId) {
       return NextResponse.json({ error: "Company ID requis" }, { status: 400 });
     }
+
+    const denied = await requireSameCompany(auth.userId.toString(), companyId);
+    if (denied) return denied;
 
     const teams = await prisma.team.findMany({
       where: {
@@ -63,8 +73,17 @@ export async function POST(request: Request) {
   try {
     const { name, companyId, userIds } = await request.json();
 
+    const auth = await requireAuthUser(request);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
     if (!name || !companyId) {
       return NextResponse.json({ error: "Nom de la team et Company ID requis" }, { status: 400 });
+    }
+
+    if (!(await isCompanyAdmin(auth.userId.toString(), BigInt(companyId)))) {
+      return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
     }
 
     // Créer la team
@@ -81,7 +100,8 @@ export async function POST(request: Request) {
         where: {
           id: {
             in: userIds.map((id: string) => BigInt(id))
-          }
+          },
+          companyId: BigInt(companyId)
         },
         data: {
           teamId: team.id

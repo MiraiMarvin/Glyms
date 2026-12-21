@@ -2,8 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 import { OFFICE_COOKIE_NAME, verifyOfficeToken } from "@/lib/officeAuth";
-
-const JWT_SECRET = process.env.JWT_SECRET || "supersecretkey";
+import { getJwtSecret } from "@/lib/jwt-secret";
 
 // Routes protégées (nécessitent une authentification)
 const protectedRoutes = [
@@ -27,7 +26,7 @@ const publicRoutes = [
 
 async function verifyToken(token: string): Promise<boolean> {
   try {
-    const secret = new TextEncoder().encode(JWT_SECRET);
+    const secret = new TextEncoder().encode(getJwtSecret());
     await jwtVerify(token, secret);
     return true;
   } catch (err) {

@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAuthUser } from "@/lib/server-auth";
+import { requireSameCompany } from "@/lib/company-access";
+import { assertEventAccess } from "@/lib/event-access";
 
 function safeJson(obj: unknown) {
   return JSON.parse(
@@ -16,9 +19,17 @@ export async function GET(request: Request) {
     const companyId = searchParams.get('companyId');
     const eventId = searchParams.get('eventId');
 
+    const auth = await requireAuthUser(request);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
     if (!companyId) {
       return NextResponse.json({ error: "Company ID requis" }, { status: 400 });
     }
+
+    const denied = await requireSameCompany(auth.userId.toString(), companyId);
+    if (denied) return denied;
 
     // Récupérer les blacklists au niveau entreprise ET au niveau événement (si spécifié)
     const where: any = {
@@ -76,11 +87,26 @@ export async function POST(request: Request) {
   try {
     const { placeId, companyId, eventId, createdById } = await request.json();
 
+    const auth = await requireAuthUser(request, createdById);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
     if (!placeId || !companyId || !createdById) {
       return NextResponse.json(
         { error: "placeId, companyId et createdById requis" },
         { status: 400 }
       );
+    }
+
+    const denied = await requireSameCompany(auth.userId.toString(), String(companyId));
+    if (denied) return denied;
+
+    if (eventId) {
+      const access = await assertEventAccess(BigInt(eventId), auth.userId.toString());
+      if (!access.ok) {
+        return NextResponse.json({ error: "Accès refusé" }, { status: access.status });
+      }
     }
 
     // Vérifier si le lieu n'est pas déjà blacklisté

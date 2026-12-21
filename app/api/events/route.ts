@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { addCacheHeaders, CACHE_STRATEGIES } from "@/lib/cache-utils";
 import { enrichEventForClient } from "@/lib/event-public";
 import { requireAuthUser } from "@/lib/server-auth";
+import { getUserCompanyId } from "@/lib/company-access";
 
 const toJson = (data: unknown) =>
   JSON.parse(
@@ -141,7 +142,15 @@ export async function POST(request: Request) {
         selectedGoogleTags: true,
         confirmedGoogleTag: true,
         category: true,
-        users: true,
+        users: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            photoUrl: true,
+          },
+        },
         _count: { select: { users: true } },
         User_Event_createdByIdToUser: {
           select: { id: true, firstName: true, lastName: true, email: true, companyId: true },
@@ -165,15 +174,26 @@ export async function POST(request: Request) {
     }
 
     if (!isPublic && Array.isArray(invitedUsers) && invitedUsers.length > 0) {
+      const companyId = await getUserCompanyId(userIdBigInt.toString());
+      const colleagues = companyId
+        ? await prisma.user.findMany({
+            where: {
+              companyId,
+              id: {
+                in: invitedUsers.map((id: string | number) => BigInt(id)),
+                not: userIdBigInt,
+              },
+            },
+            select: { id: true },
+          })
+        : [];
       await prisma.notification.createMany({
-        data: invitedUsers
-          .filter((invitedUserId: number) => invitedUserId !== Number(userId))
-          .map((invitedUserId: number) => ({
-            userId: BigInt(invitedUserId),
-            message: `Invitation à l'événement "${title}"`,
-            type: "EVENT_INVITATION",
-            eventId: event.id,
-          })),
+        data: colleagues.map((colleague) => ({
+          userId: colleague.id,
+          message: `Invitation à l'événement "${title}"`,
+          type: "EVENT_INVITATION",
+          eventId: event.id,
+        })),
       });
     }
 
@@ -228,6 +248,11 @@ export async function POST(request: Request) {
 export async function GET(request: NextRequest) {
   try {
     const userId = new URL(request.url).searchParams.get("userId");
+    const auth = await requireAuthUser(request, userId);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
     if (!userId) {
       return NextResponse.json({ error: "userId manquant" }, { status: 400 });
     }
@@ -280,9 +305,6 @@ export async function GET(request: NextRequest) {
         location: true,
         preferences: true,
         photos: true,
-        feedbacks: true,
-        votes: true,
-        notifications: true,
         _count: { select: { users: true } },
       },
       orderBy: { createdAt: "desc" },
