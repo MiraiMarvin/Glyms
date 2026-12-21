@@ -3,6 +3,10 @@ import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { sendEmailTemplate } from "@/lib/brevo";
 
+const RESET_TOKEN_LIFETIME_MS = 60 * 60 * 1000;
+const SUCCESS_MESSAGE =
+  "Si cet email existe dans notre système, un lien de récupération sera envoyé.";
+
 export async function POST(req: NextRequest) {
   try {
     const { email } = await req.json();
@@ -27,15 +31,13 @@ export async function POST(req: NextRequest) {
     // Vérifier si l'utilisateur existe
     const user = await prisma.user.findUnique({
       where: { email: email.toLowerCase().trim() },
+      select: { id: true, email: true, firstName: true, lastName: true },
     });
 
     if (!user) {
       // Pour des raisons de sécurité, on ne révèle pas si l'email existe ou non
       return NextResponse.json(
-        {
-          message:
-            "Si cet email existe dans notre système, un lien de récupération sera envoyé.",
-        },
+        { message: SUCCESS_MESSAGE },
         { status: 200 }
       );
     }
@@ -43,21 +45,30 @@ export async function POST(req: NextRequest) {
     // Générer un token de récupération cryptographiquement sécurisé
     const resetToken = randomBytes(32).toString("hex");
 
+    await prisma.passwordResetToken.create({
+      data: {
+        token: resetToken,
+        email: user.email,
+        userId: user.id,
+        expiresAt: new Date(Date.now() + RESET_TOKEN_LIFETIME_MS),
+      },
+    });
+
     // Créer le lien de récupération
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3001";
-    const resetLink = `${baseUrl}/reset-password?token=${resetToken}&email=${encodeURIComponent(email)}`;
+    const resetLink = `${baseUrl}/reset-password?token=${resetToken}&email=${encodeURIComponent(user.email)}`;
 
     try {
       const isDevelopment = process.env.NODE_ENV === "development";
       const recipientEmail = isDevelopment
         ? process.env.BREVO_TEST_EMAIL || "glyms.app@gmail.com"
-        : email;
+        : user.email;
 
       await sendEmailTemplate({
         to: [{ email: recipientEmail, name: `${user.firstName} ${user.lastName}` }],
         templateId: Number(process.env.BREVO_TEMPLATE_ID_RESET_PASSWORD),
         params: {
-          USER_EMAIL: email,
+          USER_EMAIL: user.email,
           RESET_LINK: resetLink,
           FIRSTNAME: user.firstName,
         },
@@ -71,7 +82,7 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json(
-      { message: "Un email de récupération a été envoyé à votre adresse." },
+      { message: SUCCESS_MESSAGE },
       { status: 200 }
     );
   } catch (error) {
