@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendEmailTemplate } from "@/lib/brevo";
+import { isCronRequest } from "@/lib/cron-auth";
 
 /**
  * Cette route vérifie les événements terminés et crée des notifications de feedback
@@ -8,8 +9,7 @@ import { sendEmailTemplate } from "@/lib/brevo";
  */
 export async function POST(request: NextRequest) {
   // Vérifier l'auth si nécessaire
-  const authHeader = request.headers.get("authorization");
-  if (authHeader && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isCronRequest(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

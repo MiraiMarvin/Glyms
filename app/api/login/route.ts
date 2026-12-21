@@ -4,8 +4,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import jwt from "jsonwebtoken";
 import { sendEmailTemplate } from "@/lib/brevo";
-
-const JWT_SECRET = process.env.JWT_SECRET || "supersecretkey"; // mettre dans .env
+import { getJwtSecret } from "@/lib/jwt-secret";
 
 export async function POST(req: Request) {
   try {
@@ -21,15 +20,15 @@ export async function POST(req: Request) {
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user) {
       return NextResponse.json(
-        { error: "Utilisateur non trouvé" },
-        { status: 404 },
+        { error: "Email ou mot de passe incorrect" },
+        { status: 401 },
       );
     }
 
     const isValid = await bcrypt.compare(password, user.password);
     if (!isValid) {
       return NextResponse.json(
-        { error: "Mot de passe incorrect" },
+        { error: "Email ou mot de passe incorrect" },
         { status: 401 },
       );
     }
@@ -78,11 +77,10 @@ export async function POST(req: Request) {
         lastName: user.lastName,
         role: user.role,
       },
-      JWT_SECRET,
+      getJwtSecret(),
       { expiresIn: "7d" },
     );
 
-    // Retourner BOTH user AND token dans le JSON
     const response = NextResponse.json({
       user: {
         id: user.id.toString(),
@@ -92,10 +90,8 @@ export async function POST(req: Request) {
         role: user.role,
         companyId: user.companyId?.toString() || null,
       },
-      token: token, // ✅ Ajouter le token dans la réponse JSON
     });
 
-    // Optionnel : aussi stocker dans un cookie pour la sécurité
     response.cookies.set("token", token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",

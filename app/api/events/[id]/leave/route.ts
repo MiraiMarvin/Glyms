@@ -5,6 +5,7 @@ import {
   getMaxParticipants,
   getParticipantCount,
 } from "@/lib/event-public";
+import { requireAuthUser } from "@/lib/server-auth";
 
 function safeJson(obj: unknown) {
   return JSON.parse(JSON.stringify(obj, (_, value) => (typeof value === "bigint" ? value.toString() : value)));
@@ -15,6 +16,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const resolvedParams = await params;
     const eventIdParam = resolvedParams.id;
     const { userId } = await request.json();
+
+    const auth = await requireAuthUser(request, userId);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
 
     if (!eventIdParam || !userId) {
       return NextResponse.json({ error: "eventId et userId sont requis" }, { status: 400 });

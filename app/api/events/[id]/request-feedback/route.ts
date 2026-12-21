@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAuthUser } from "@/lib/server-auth";
+import { assertEventCreator } from "@/lib/event-access";
 
 /**
  * Cette route crée des notifications de feedback pour tous les participants d'un événement
@@ -9,6 +11,16 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   try {
     const resolvedParams = await params;
     const eventId = BigInt(resolvedParams.id);
+
+    const auth = await requireAuthUser(request);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
+    const access = await assertEventCreator(eventId, auth.userId.toString());
+    if (!access.ok) {
+      return NextResponse.json({ error: "Accès refusé" }, { status: access.status });
+    }
 
     // Vérifier que l'événement existe
     const event = await prisma.event.findUnique({

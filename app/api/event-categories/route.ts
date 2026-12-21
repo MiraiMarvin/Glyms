@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAuthUser } from "@/lib/server-auth";
 
 const toJson = (data: unknown) =>
   JSON.parse(
@@ -10,8 +11,13 @@ const toJson = (data: unknown) =>
 
 // Catégories d'événement (Gastronomie, Culture, Divertissement, Sport)
 // utilisées par le step 2 du flux de création.
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const auth = await requireAuthUser(request);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
     const categories = await prisma.eventCategory.findMany({
       where: { isActive: true },
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],

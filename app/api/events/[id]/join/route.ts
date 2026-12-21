@@ -6,6 +6,7 @@ import {
   getMaxParticipants,
   getParticipantCount,
 } from "@/lib/event-public";
+import { requireAuthUser } from "@/lib/server-auth";
 
 function safeJson(obj: unknown) {
   return JSON.parse(
@@ -20,6 +21,11 @@ export async function POST(
   try {
     const { id: eventIdParam } = await params;
     const { userId } = await request.json();
+
+    const auth = await requireAuthUser(request, userId);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
 
     if (!userId) {
       return NextResponse.json({ error: "userId est requis" }, { status: 400 });

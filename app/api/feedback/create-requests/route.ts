@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { isCronRequest } from "@/lib/cron-auth";
 
 function safeJson(obj: unknown) {
   return JSON.parse(JSON.stringify(obj, (_, value) => (typeof value === "bigint" ? value.toString() : value)));
@@ -12,8 +13,7 @@ function safeJson(obj: unknown) {
  */
 export async function POST(request: NextRequest) {
   // Vérifier que la requête vient de Vercel Cron (sécurité)
-  const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isCronRequest(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {

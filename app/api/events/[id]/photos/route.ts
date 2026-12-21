@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { EVENT_PHOTOS_BUCKET, uploadToStorage } from "@/lib/supabase-storage";
 import { userCanAccessEventPhotos } from "@/lib/event-photos";
+import { requireAuthUser } from "@/lib/server-auth";
 
 function safeJson(obj: unknown) {
   return JSON.parse(
@@ -39,6 +40,11 @@ export async function GET(request: NextRequest) {
     if (!eventId) {
       return NextResponse.json({ error: "eventId invalide" }, { status: 400 });
     }
+    const auth = await requireAuthUser(request, userId);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
     if (!userId) {
       return NextResponse.json({ error: "userId manquant" }, { status: 400 });
     }
@@ -86,6 +92,11 @@ export async function POST(request: NextRequest) {
     const userId = formData.get("userId") as string | null;
     const caption = (formData.get("caption") as string | null)?.trim() || null;
 
+    const auth = await requireAuthUser(request, userId);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
     if (!file) {
       return NextResponse.json(
         { error: "Aucun fichier reçu" },
@@ -116,7 +127,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
     }
 
-    const extension = file.name.split(".").pop() || "jpg";
+    const extension = file.type.split("/")[1];
     const randomString = Math.random().toString(36).substring(2, 10);
     const filePath = `${eventId}/${userId}/${Date.now()}-${randomString}.${extension}`;
 

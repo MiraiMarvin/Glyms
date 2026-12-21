@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAuthUser } from '@/lib/server-auth';
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = await requireAuthUser(request);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
     // Importer dynamiquement pour capturer les erreurs d'initialisation
     let supabaseServer;
     try {
@@ -43,7 +49,7 @@ export async function POST(request: NextRequest) {
     // Générer un nom de fichier unique
     const timestamp = Date.now();
     const randomString = Math.random().toString(36).substring(7);
-    const extension = file.name.split('.').pop() || 'jpg';
+    const extension = file.type.split('/')[1];
     const filename = `${timestamp}-${randomString}.${extension}`;
     // Ne pas inclure le nom du bucket dans le chemin car Supabase l'ajoute automatiquement
     const filePath = filename;

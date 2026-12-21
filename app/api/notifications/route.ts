@@ -1,12 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { addCacheHeaders, CACHE_STRATEGIES } from "@/lib/cache-utils";
+import { requireAuthUser } from "@/lib/server-auth";
 
 // GET - Récupérer toutes les notifications d'un utilisateur
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const userId = searchParams.get("userId");
+
+    const auth = await requireAuthUser(request, userId);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
 
     if (!userId) {
       return NextResponse.json(
@@ -54,6 +60,11 @@ export async function PATCH(request: NextRequest) {
     const body = await request.json().catch(() => ({}));
     const { userId } = body;
 
+    const auth = await requireAuthUser(request, userId);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
     if (!userId) {
       return NextResponse.json({ error: "userId requis" }, { status: 400 });
     }
@@ -79,6 +90,11 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { userId, message, type, eventId } = body;
+
+    const auth = await requireAuthUser(request, userId);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
 
     if (!userId || !message) {
       return NextResponse.json(
