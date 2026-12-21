@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendEmailTemplate } from "@/lib/brevo";
+import { isCronRequest } from "@/lib/cron-auth";
 
 // Appelée par un cron J+3 après la création d'un événement
 // Envoie un rappel aux participants qui n'ont pas rempli leur questionnaire
 export async function POST(request: NextRequest) {
-  const authHeader = request.headers.get("authorization");
-  if (authHeader && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isCronRequest(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

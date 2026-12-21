@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { generateETag, isNotModified, addCacheHeaders, CACHE_STRATEGIES } from "@/lib/cache-utils";
 import { enrichEventForClient } from "@/lib/event-public";
 import { requireAuthUser } from "@/lib/server-auth";
+import { assertEventAccess, assertEventCreator } from "@/lib/event-access";
 
 function safeJson(obj: unknown) {
   return JSON.parse(
@@ -28,7 +29,15 @@ export async function GET(
   try {
     const resolvedParams = await params;
     const eventId = BigInt(resolvedParams.id);
-    const userId = new URL(request.url).searchParams.get("userId");
+    const auth = await requireAuthUser(request, new URL(request.url).searchParams.get("userId"));
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
+    const access = await assertEventAccess(eventId, auth.userId.toString());
+    if (!access.ok) {
+      return NextResponse.json({ error: "Accès refusé" }, { status: access.status });
+    }
 
     const event = await prisma.event.findUnique({
       where: { id: eventId },
@@ -59,9 +68,6 @@ export async function GET(
         location: true,
         preferences: true,
         photos: true,
-        feedbacks: true,
-        votes: true,
-        notifications: true,
         _count: { select: { users: true } },
       },
     });
@@ -70,7 +76,7 @@ export async function GET(
       return NextResponse.json({ error: "Événement non trouvé" }, { status: 404 });
     }
 
-    const eventObj = enrichEventForClient(event, userId ?? undefined);
+    const eventObj = enrichEventForClient(event, auth.userId.toString());
     const eventJson = safeJson(eventObj);
 
     // Générer un ETag basé sur l'ID de l'événement et son contenu
@@ -101,6 +107,16 @@ export async function PATCH(req: Request) {
 
   if (eventId === null) {
     return new Response("Invalid event ID", { status: 400 });
+  }
+
+  const auth = await requireAuthUser(req);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+
+  const access = await assertEventCreator(BigInt(eventId), auth.userId.toString());
+  if (!access.ok) {
+    return NextResponse.json({ error: "Accès refusé" }, { status: access.status });
   }
 
   const body = await req.json();

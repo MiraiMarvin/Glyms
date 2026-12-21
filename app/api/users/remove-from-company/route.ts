@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAuthUser } from "@/lib/server-auth";
+import { getUserCompanyId, isCompanyAdmin } from "@/lib/company-access";
 
 function safeJson(obj: unknown) {
   return JSON.parse(
@@ -11,10 +13,20 @@ function safeJson(obj: unknown) {
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireAuthUser(request);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
     const { userIds } = await request.json();
 
     if (!userIds || !Array.isArray(userIds)) {
       return NextResponse.json({ error: "Liste d'IDs utilisateur requise" }, { status: 400 });
+    }
+
+    const companyId = await getUserCompanyId(auth.userId.toString());
+    if (!(await isCompanyAdmin(auth.userId.toString(), companyId))) {
+      return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
     }
 
     // Retirer les utilisateurs de la company (mettre companyId à null)
@@ -22,7 +34,8 @@ export async function POST(request: Request) {
       where: {
         id: {
           in: userIds.map(id => BigInt(id))
-        }
+        },
+        companyId
       },
       data: {
         companyId: null

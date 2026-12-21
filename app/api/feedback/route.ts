@@ -1,5 +1,7 @@
 import { NextResponse, NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAuthUser } from "@/lib/server-auth";
+import { assertEventCreator } from "@/lib/event-access";
 
 function safeJson(obj: unknown) {
   return JSON.parse(
@@ -16,6 +18,11 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { userId, eventId, participated, rating, message } = body;
+
+    const auth = await requireAuthUser(request, userId);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
 
     if (!userId || !eventId || participated === undefined) {
       return NextResponse.json(
@@ -129,6 +136,11 @@ export async function GET(request: NextRequest) {
     const eventId = searchParams.get("eventId");
     const userId = searchParams.get("userId");
 
+    const auth = await requireAuthUser(request);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
     if (!eventId) {
       return NextResponse.json(
         { error: "eventId est requis" },
@@ -140,7 +152,10 @@ export async function GET(request: NextRequest) {
       eventId: BigInt(eventId),
     };
 
-    if (userId) {
+    const creatorAccess = await assertEventCreator(BigInt(eventId), auth.userId.toString());
+    if (!creatorAccess.ok) {
+      where.userId = auth.userId;
+    } else if (userId) {
       where.userId = BigInt(userId);
     }
 

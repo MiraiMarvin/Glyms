@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAuthUser } from "@/lib/server-auth";
 
 function safeJson(obj: unknown) {
   return JSON.parse(JSON.stringify(obj, (_, value) => (typeof value === "bigint" ? value.toString() : value)));
@@ -14,6 +15,11 @@ export async function POST(
     const { id: eventIdParam } = await params;
     const body = await request.json();
     const { userId, action } = body; // action: 'accept' ou 'decline'
+
+    const auth = await requireAuthUser(request, userId);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
 
     if (!userId || !action) {
       return NextResponse.json(
@@ -48,6 +54,18 @@ export async function POST(
       return NextResponse.json(
         { error: "Événement non trouvé" },
         { status: 404 }
+      );
+    }
+
+    const invitation = await prisma.notification.findFirst({
+      where: { userId: userIdBigInt, eventId, type: "EVENT_INVITATION" },
+      select: { id: true },
+    });
+
+    if (!invitation) {
+      return NextResponse.json(
+        { error: "Vous n'êtes pas invité à cet événement" },
+        { status: 403 }
       );
     }
 

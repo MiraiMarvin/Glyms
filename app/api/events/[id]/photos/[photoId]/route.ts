@@ -5,6 +5,7 @@ import {
     extractFileInfoFromUrl,
 } from "@/lib/supabase-storage";
 import { userCanDeleteEventPhoto } from "@/lib/event-photos";
+import { requireAuthUser } from "@/lib/server-auth";
 
 function getIdsFromUrl(request: NextRequest): {
   eventId: bigint;
@@ -37,6 +38,11 @@ export async function DELETE(request: NextRequest) {
         { status: 400 },
       );
     }
+    const auth = await requireAuthUser(request, userId);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
     if (!userId) {
       return NextResponse.json({ error: "userId manquant" }, { status: 400 });
     }

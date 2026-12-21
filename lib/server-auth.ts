@@ -1,6 +1,5 @@
 import { jwtVerify } from "jose";
-
-const JWT_SECRET = process.env.JWT_SECRET || "supersecretkey";
+import { getJwtSecret } from "@/lib/jwt-secret";
 
 export type AuthUser = {
   id: bigint;
@@ -23,7 +22,7 @@ export async function getAuthUser(request: Request): Promise<AuthUser | null> {
   try {
     const { payload } = await jwtVerify(
       token,
-      new TextEncoder().encode(JWT_SECRET),
+      new TextEncoder().encode(getJwtSecret()),
     );
     if (!payload?.id) return null;
     return {
@@ -56,7 +55,7 @@ export async function requireAuthUser(
   if (
     claimedUserId != null &&
     claimedUserId !== "" &&
-    BigInt(claimedUserId) !== auth.id
+    String(claimedUserId) !== auth.id.toString()
   ) {
     return {
       ok: false,
