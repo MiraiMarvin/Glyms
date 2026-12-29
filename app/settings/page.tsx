@@ -173,7 +173,7 @@ function DocPrivacy({ onBack }: { onBack: () => void }) {
       <DocSection title="Quelles données collectons-nous ?">
         <p className="text-body-small font-poppins text-[var(--color-text)] mb-3">
           Nous collectons différentes données selon votre rôle (Client ou
-          Collaborateur) et votre usage de l'application.
+          Collaborateur) et votre usage de l&#39;application.
         </p>
         <p className="text-body-small font-poppins text-[var(--color-text)] mb-2">
           Données collectées auprès des Clients (utilisateurs principaux) :
@@ -273,8 +273,8 @@ function DocPrivacy({ onBack }: { onBack: () => void }) {
       <DocSection title="Où sont stockées vos données ?">
         <p className="text-body-small font-poppins text-[var(--color-text)]">
           Vos données sont hébergées sur des serveurs sécurisés situés en France
-          ou dans l'Union Européenne, via notre prestataire [Nom de
-          l'hébergeur].
+          ou dans l&#39;Union Européenne, via notre prestataire [Nom de
+          l&#39;hébergeur].
         </p>
         <p className="text-body-small font-poppins text-[var(--color-text)] mt-2">
           Des sauvegardes automatiques sont effectuées régulièrement.
@@ -316,7 +316,7 @@ function DocPrivacy({ onBack }: { onBack: () => void }) {
       <DocSection title="Exercer vos droits">
         <p className="text-body-small font-poppins text-[var(--color-text)]">
           Pour toute demande liée à vos données personnelles, écrivez-nous à :
-          [email RGPD], ou via l'espace &ldquo;Mon Compte &gt; Légal et Sécurité
+          [email RGPD], ou via l&#39;espace &ldquo;Mon Compte &gt; Légal et Sécurité
           &gt; Exporter ou supprimer&rdquo;
         </p>
         <p className="text-body-small font-poppins text-[var(--color-text)] mt-2">

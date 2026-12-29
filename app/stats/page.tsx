@@ -107,7 +107,7 @@ export default function StatsPage() {
         <BackArrow onClick={() => router.push("/home")} />
         <div className="mt-8 text-center">
           <h2 className="text-h2 font-urbanist text-[var(--color-text)] mb-4">
-            Vous n'avez pas encore créé d'événement
+            Vous n&#39;avez pas encore créé d&#39;événement
           </h2>
           <p className="text-body-large font-poppins text-[var(--color-grey-three)]">
             Créez votre premier événement pour voir vos statistiques ici.
@@ -346,7 +346,7 @@ export default function StatsPage() {
               </h3>
               <div className="h-64">
                 <ChartWrapper>
-                  {({ Line }: { Line: any }) => <Line data={monthlyChartData} options={chartOptions} />}
+                  {({ Line }) => <Line data={monthlyChartData} options={chartOptions} />}
                 </ChartWrapper>
               </div>
             </div>

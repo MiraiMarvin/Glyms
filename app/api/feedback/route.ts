@@ -1,4 +1,5 @@
 import { NextResponse, NextRequest } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthUser } from "@/lib/server-auth";
 import { assertEventCreator } from "@/lib/event-access";
@@ -148,7 +149,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const where: any = {
+    const where: Prisma.FeedbackWhereInput = {
       eventId: BigInt(eventId),
     };
 

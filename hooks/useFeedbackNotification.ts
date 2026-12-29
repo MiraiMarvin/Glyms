@@ -27,7 +27,7 @@ export function useFeedbackNotification() {
 
           // Trouver toutes les notifications de feedback (lues ou non)
           const feedbackNotifications = notifications.filter(
-            (n: any) => n.type === "FEEDBACK_REQUEST"
+            (n: { type: string }) => n.type === "FEEDBACK_REQUEST"
           );
 
           // Pour chaque notification de feedback, vérifier si un feedback a été soumis

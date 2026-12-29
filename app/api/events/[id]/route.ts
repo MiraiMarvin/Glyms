@@ -1,4 +1,5 @@
 import { NextResponse, NextRequest } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { generateETag, isNotModified, addCacheHeaders, CACHE_STRATEGIES } from "@/lib/cache-utils";
 import { enrichEventForClient } from "@/lib/event-public";
@@ -170,7 +171,7 @@ export async function PUT(
     }
 
     // Préparer les données à mettre à jour
-    const updateData: any = {};
+    const updateData: Prisma.EventUpdateInput = {};
     
     if (body.title !== undefined) updateData.title = body.title;
     if (body.startDate !== undefined) updateData.startDate = body.startDate ? new Date(body.startDate) : null;

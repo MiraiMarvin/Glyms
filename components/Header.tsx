@@ -39,7 +39,7 @@ export default function Header() {
           const response = await fetch(`/api/notifications?userId=${user.id}`);
           if (response.ok) {
             const notifications = await response.json();
-            const count = notifications.filter((n: any) => !n.read).length;
+            const count = notifications.filter((n: { read: boolean }) => !n.read).length;
             setUnreadCount(count);
           }
         } catch (error) {

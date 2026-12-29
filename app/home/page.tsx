@@ -122,7 +122,7 @@ function HomePageContent() {
         .then((data) => {
           if (data.success && data.selectedBadgeId) {
             const selected = data.badges.find(
-              (b: any) => b.id.toString() === data.selectedBadgeId.toString(),
+              (b: { id: string | number; icon: string; name: string }) => b.id.toString() === data.selectedBadgeId.toString(),
             );
             if (selected) {
               setSelectedBadge({ icon: selected.icon, name: selected.name });

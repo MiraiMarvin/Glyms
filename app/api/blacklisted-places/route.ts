@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthUser } from "@/lib/server-auth";
 import { requireSameCompany } from "@/lib/company-access";
@@ -32,7 +33,7 @@ export async function GET(request: Request) {
     if (denied) return denied;
 
     // Récupérer les blacklists au niveau entreprise ET au niveau événement (si spécifié)
-    const where: any = {
+    const where: Prisma.BlacklistedPlaceWhereInput = {
       companyId: BigInt(companyId),
     };
 
@@ -112,7 +113,7 @@ export async function POST(request: Request) {
     // Vérifier si le lieu n'est pas déjà blacklisté
     // Si eventId est null, vérifier les blacklists globales
     // Si eventId est fourni, vérifier les blacklists globales ET spécifiques
-    const whereClause: any = {
+    const whereClause: Prisma.BlacklistedPlaceWhereInput = {
       companyId: BigInt(companyId),
       placeId: placeId,
     };

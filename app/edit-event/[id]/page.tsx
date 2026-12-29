@@ -168,8 +168,10 @@ export default function EditEventPage() {
 
       // Rediriger vers la page de l'événement
       router.push(`/events/${eventId}`);
-    } catch (err: any) {
-      setErrors({ general: err.message });
+    } catch (err) {
+      setErrors({
+        general: err instanceof Error ? err.message : "Erreur lors de la modification",
+      });
       setIsSubmitting(false);
     }
   };

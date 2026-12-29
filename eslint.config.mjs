@@ -2,6 +2,7 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTypescript from "eslint-config-next/typescript";
 
 const eslintConfig = [
+  { ignores: ["react-email-starter/**"] },
   ...nextVitals,
   ...nextTypescript,
   {
@@ -11,7 +12,7 @@ const eslintConfig = [
     },
   },
   {
-    files: ["instrumentation.ts"],
+    files: ["instrumentation.ts", "jest.config.js", "jest.setup.js"],
     rules: {
       "@typescript-eslint/no-require-imports": "off",
     },

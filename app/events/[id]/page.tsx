@@ -620,7 +620,7 @@ export default function SingleEventPage() {
                   onClick={openLeaveModal}
                   className="px-4 py-2 bg-white text-red-600 text-body-large font-poppins hover:bg-red-50 hover:text-red-700 transition-colors border-2 border-red-300 rounded-lg cursor-pointer"
                 >
-                  Quitter l'événement
+                  Quitter l&#39;événement
                 </button>
               )}
 
@@ -629,7 +629,7 @@ export default function SingleEventPage() {
                   onClick={openDeleteModal}
                   className="px-4 py-2 bg-white text-red-600 text-body-large font-poppins hover:bg-red-50 hover:text-red-700 transition-colors border-2 border-red-300 rounded-lg cursor-pointer"
                 >
-                  Supprimer l'événement
+                  Supprimer l&#39;événement
                 </button>
               )}
 

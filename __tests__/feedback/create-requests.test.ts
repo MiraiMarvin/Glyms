@@ -26,12 +26,20 @@ jest.mock('@prisma/client', () => {
   };
   
   // Stocker l'instance dans globalThis pour y accéder dans les tests
-  (globalThis as any).__mockPrismaInstance = instance;
+  (globalThis as unknown as MockGlobal).__mockPrismaInstance = instance;
   
   return {
     PrismaClient: jest.fn(() => instance),
   };
 });
+
+type MockPrisma = {
+  event: { findMany: jest.Mock };
+  notification: { findFirst: jest.Mock; create: jest.Mock };
+  feedback: { findUnique: jest.Mock };
+  $disconnect: jest.Mock;
+};
+type MockGlobal = { __mockPrismaInstance: MockPrisma };
 
 // Import après les mocks
 import { POST } from '@/app/api/feedback/create-requests/route';
@@ -44,13 +52,13 @@ const cronRequest = () =>
   });
 
 describe('POST /api/feedback/create-requests', () => {
-  let mockPrismaInstance: any;
+  let mockPrismaInstance: MockPrisma;
 
   beforeEach(() => {
     process.env.CRON_SECRET = 'cron-secret';
 
     // Récupérer l'instance mock depuis globalThis
-    mockPrismaInstance = (globalThis as any).__mockPrismaInstance;
+    mockPrismaInstance = (globalThis as unknown as MockGlobal).__mockPrismaInstance;
     
     // Réinitialiser les mocks
     jest.clearAllMocks();

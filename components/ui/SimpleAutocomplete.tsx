@@ -23,7 +23,7 @@ interface Props {
 
 declare global {
   interface Window {
-    google: any;
+    google: typeof google;
     initAutocomplete: () => void;
     googleMapsLoaded: boolean;
   }
@@ -38,7 +38,7 @@ export default function SimpleAutocomplete({
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isApiLoaded, setIsApiLoaded] = useState(false);
-  const autocompleteRef = useRef<any>(null);
+  const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
   // Ref pour toujours appeler la dernière version du callback (listener attaché une seule fois)
   const onPlaceSelectedRef = useRef(onPlaceSelected);
   onPlaceSelectedRef.current = onPlaceSelected;
@@ -53,7 +53,7 @@ export default function SimpleAutocomplete({
         return;
       }
 
-      autocompleteRef.current = new window.google.maps.places.Autocomplete(
+      const autocomplete = new window.google.maps.places.Autocomplete(
         inputRef.current,
         {
           types: searchPlaces ? ["establishment"] : ["geocode"],
@@ -61,9 +61,10 @@ export default function SimpleAutocomplete({
           fields: ["place_id", "name", "formatted_address", "geometry"],
         },
       );
+      autocompleteRef.current = autocomplete;
 
-      autocompleteRef.current.addListener("place_changed", () => {
-        const place = autocompleteRef.current.getPlace();
+      autocomplete.addListener("place_changed", () => {
+        const place = autocomplete.getPlace();
         if (place.formatted_address) {
           onChange(place.formatted_address);
         } else if (place.name) {

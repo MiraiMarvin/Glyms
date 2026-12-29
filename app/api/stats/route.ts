@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { generateETag, isNotModified, addCacheHeaders, CACHE_STRATEGIES } from "@/lib/cache-utils";
 import { requireAuthUser } from "@/lib/server-auth";
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest) {
 
     // Construire les filtres de date
     const now = new Date();
-    let dateFilter: { gte?: Date } = {};
+    const dateFilter: { gte?: Date } = {};
 
     switch (period) {
       case "week":
@@ -53,7 +54,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Construire le where pour les événements
-    const where: any = {
+    const where: Prisma.EventWhereInput = {
       createdById: userIdBigInt,
     };
 

@@ -60,7 +60,7 @@ export async function getUnreadCount(userId: string | number): Promise<number> {
 
   try {
     const notifications = await getNotifications(userId);
-    return notifications.filter((n: any) => !n.read).length;
+    return notifications.filter((n: { read: boolean }) => !n.read).length;
   } catch (error) {
     console.error('Erreur compteur notifications:', error);
     return 0;

@@ -26,7 +26,7 @@ export function useInvitationNotification() {
           
           // Trouver la première invitation non lue
           const unreadInvitation = notifications.find(
-            (n: any) =>
+            (n: { read: boolean; type: string; eventId?: string | null }) =>
               !n.read &&
               n.type === "EVENT_INVITATION" &&
               n.eventId
