@@ -56,6 +56,10 @@ export async function POST(request: Request) {
         "Erreur finalisation inscription depuis le webhook:",
         error,
       );
+      return NextResponse.json(
+        { error: "Erreur lors de la finalisation de l'inscription" },
+        { status: 500 },
+      );
     }
   }
 

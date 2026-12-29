@@ -68,7 +68,7 @@ export async function finalizeRegistrationFromSession(
 
   const claimed = await prisma.pendingRegistration.updateMany({
     where: { id: pendingId, status: "PENDING" },
-    data: { status: "COMPLETED", stripeSessionId: session.id },
+    data: { status: "PROCESSING", stripeSessionId: session.id },
   });
 
   if (claimed.count === 0) {
@@ -87,7 +87,22 @@ export async function finalizeRegistrationFromSession(
   }
 
   const payload = pending.payload as unknown as TeamRegistrationPayload;
-  const result = await createTeamFromPayload(payload);
+
+  let result;
+  try {
+    result = await createTeamFromPayload(payload);
+  } catch (error) {
+    await prisma.pendingRegistration.update({
+      where: { id: pendingId },
+      data: { status: "PENDING" },
+    });
+    throw error;
+  }
+
+  await prisma.pendingRegistration.update({
+    where: { id: pendingId },
+    data: { status: "COMPLETED" },
+  });
 
   return {
     status: "created",

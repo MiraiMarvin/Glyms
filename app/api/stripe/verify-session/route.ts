@@ -12,7 +12,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "sessionId requis" }, { status: 400 });
     }
 
-    const session = await retrieveCheckoutSession(sessionId);
+    let session;
+    try {
+      session = await retrieveCheckoutSession(sessionId);
+    } catch (error) {
+      console.error("Session Stripe introuvable:", error);
+      return NextResponse.json(
+        { error: "Session de paiement invalide" },
+        { status: 400 },
+      );
+    }
+
     const outcome = await finalizeRegistrationFromSession(session);
 
     switch (outcome.status) {
@@ -38,8 +48,8 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Erreur vérification session Stripe:", error);
     return NextResponse.json(
-      { error: "Session de paiement invalide" },
-      { status: 400 },
+      { error: "Erreur lors de la finalisation de l'inscription" },
+      { status: 500 },
     );
   }
 }
