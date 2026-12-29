@@ -17,9 +17,9 @@ Ce fichier est la référence unique pour toute personne et tout agent IA qui co
 
 | Branche | Rôle | Environnement | Qui fusionne |
 | --- | --- | --- | --- |
-| `main` | Production | Vercel Production, base et clés de production | Responsable du projet uniquement |
-| `dev` | Intégration et développement | Vercel Preview, base de développement, Stripe en mode test | Après une approbation |
-| `type/sujet` | Travail en cours | Local ou Preview | Libre |
+| `main` | Production, pas encore en ligne | Futur projet Vercel dédié, base et clés de production | Responsable du projet uniquement |
+| `dev` | Preprod | Projet Vercel `glyms` (`glyms-preprod.vercel.app`), base Supabase preprod, Stripe en mode test | Après une approbation |
+| `type/sujet` | Travail en cours | Local | Libre |
 
 Parcours d'un changement :
 
@@ -29,7 +29,9 @@ Parcours d'un changement :
 
 Correctif urgent : branche `hotfix/sujet` depuis `main`, PR vers `main`, puis report immédiat dans `dev`.
 
-Sur un déploiement Preview, `NODE_ENV` vaut `production`. Ne pas l'utiliser pour savoir si l'on est en production ; se baser sur `VERCEL_ENV`.
+Toute fusion dans `dev` redéploie la preprod. En local, `.env.local` pointe sur la base preprod : une modification faite en local s'y voit aussi.
+
+La preprod est le déploiement « Production » de son projet Vercel : `NODE_ENV` et `VERCEL_ENV` y valent tous deux `production`. Aucun des deux ne distingue la preprod de la future production.
 
 ## 3. Sécurité
 
