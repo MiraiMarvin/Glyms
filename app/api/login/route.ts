@@ -4,8 +4,11 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import jwt from "jsonwebtoken";
 import { sendEmailTemplate } from "@/lib/brevo";
+import { getJwtSecret } from "@/lib/jwt-secret";
 
-const JWT_SECRET = process.env.JWT_SECRET || "supersecretkey"; // mettre dans .env
+const FAILURE_WINDOW_MS = 15 * 60 * 1000;
+const MAX_FAILURES_PER_EMAIL = 5;
+const MAX_FAILURES_PER_IP = 20;
 
 export async function POST(req: Request) {
   try {
@@ -18,21 +21,39 @@ export async function POST(req: Request) {
       );
     }
 
-    const user = await prisma.user.findUnique({ where: { email } });
-    if (!user) {
+    const attemptEmail = String(email).toLowerCase().trim();
+    const ip =
+      req.headers.get("x-real-ip") ||
+      req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+      "unknown";
+    const since = new Date(Date.now() - FAILURE_WINDOW_MS);
+    const [emailFailures, ipFailures] = await Promise.all([
+      prisma.loginAttempt.count({
+        where: { email: attemptEmail, createdAt: { gte: since } },
+      }),
+      prisma.loginAttempt.count({ where: { ip, createdAt: { gte: since } } }),
+    ]);
+
+    if (
+      emailFailures >= MAX_FAILURES_PER_EMAIL ||
+      ipFailures >= MAX_FAILURES_PER_IP
+    ) {
       return NextResponse.json(
-        { error: "Utilisateur non trouvé" },
-        { status: 404 },
+        { error: "Trop de tentatives. Réessayez dans 15 minutes." },
+        { status: 429 },
       );
     }
 
-    const isValid = await bcrypt.compare(password, user.password);
-    if (!isValid) {
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (!user || !(await bcrypt.compare(password, user.password))) {
+      await prisma.loginAttempt.create({ data: { email: attemptEmail, ip } });
       return NextResponse.json(
-        { error: "Mot de passe incorrect" },
+        { error: "Email ou mot de passe incorrect" },
         { status: 401 },
       );
     }
+
+    await prisma.loginAttempt.deleteMany({ where: { email: attemptEmail } });
 
     // Ajouter des points pour la première connexion
     if (!user.hasSeenOnboarding) {
@@ -53,12 +74,8 @@ export async function POST(req: Request) {
 
     // Envoyer le mail de bienvenue à la première connexion
     if (!user.welcomeEmailSent) {
-      const recipientEmail = process.env.NODE_ENV === "development"
-        ? process.env.BREVO_TEST_EMAIL || "glyms.app@gmail.com"
-        : user.email;
-
-      sendEmailTemplate({
-        to: [{ email: recipientEmail, name: `${user.firstName} ${user.lastName}` }],
+      await sendEmailTemplate({
+        to: [{ email: user.email, name: `${user.firstName} ${user.lastName}` }],
         templateId: Number(process.env.BREVO_TEMPLATE_ID_WELCOME_COLLABORATEUR),
         params: { FIRSTNAME: user.firstName },
       }).catch(err => console.error("Erreur envoi mail bienvenue:", err));
@@ -78,11 +95,10 @@ export async function POST(req: Request) {
         lastName: user.lastName,
         role: user.role,
       },
-      JWT_SECRET,
+      getJwtSecret(),
       { expiresIn: "7d" },
     );
 
-    // Retourner BOTH user AND token dans le JSON
     const response = NextResponse.json({
       user: {
         id: user.id.toString(),
@@ -92,10 +108,8 @@ export async function POST(req: Request) {
         role: user.role,
         companyId: user.companyId?.toString() || null,
       },
-      token: token, // ✅ Ajouter le token dans la réponse JSON
     });
 
-    // Optionnel : aussi stocker dans un cookie pour la sécurité
     response.cookies.set("token", token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",

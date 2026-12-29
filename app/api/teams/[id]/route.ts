@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAuthUser } from "@/lib/server-auth";
+import { getTeamCompanyId, isCompanyAdmin } from "@/lib/company-access";
 
 function safeJson(obj: unknown) {
   return JSON.parse(
@@ -16,6 +18,16 @@ export async function DELETE(
 ) {
   try {
     const { id: teamId } = await params;
+
+    const auth = await requireAuthUser(request);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
+    const companyId = await getTeamCompanyId(BigInt(teamId));
+    if (!(await isCompanyAdmin(auth.userId.toString(), companyId))) {
+      return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+    }
 
     // D'abord, retirer tous les utilisateurs de cette team
     await prisma.user.updateMany({

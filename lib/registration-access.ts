@@ -1,11 +1,11 @@
 import { SignJWT, jwtVerify } from "jose";
+import { getJwtSecret } from "@/lib/jwt-secret";
 
 export const REGISTRATION_ACCESS_COOKIE = "glyms_registration_access";
 const REGISTRATION_ACCESS_MAX_AGE_SECONDS = 60 * 60 * 24;
 
 function getSecret(): Uint8Array {
-  const secret = process.env.JWT_SECRET || "supersecretkey";
-  return new TextEncoder().encode(secret);
+  return new TextEncoder().encode(getJwtSecret());
 }
 
 export async function createRegistrationAccessToken(

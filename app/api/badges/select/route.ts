@@ -1,10 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAuthUser } from "@/lib/server-auth";
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { userId, badgeId } = body;
+
+    const auth = await requireAuthUser(request, userId);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
 
     if (!userId || !badgeId) {
       return NextResponse.json(

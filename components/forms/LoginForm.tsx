@@ -68,7 +68,7 @@ const LoginForm: FC<LoginFormProps> = ({
         return;
       }
 
-      if (!data.token || !data.user) {
+      if (!data.user) {
         setErrorMsg("Erreur serveur: données incomplètes");
         return;
       }

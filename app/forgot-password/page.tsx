@@ -65,7 +65,7 @@ const ForgotPasswordPage = () => {
                 return;
             }
             
-            setMessage("Un email de récupération a été envoyé à votre adresse.");
+            setMessage(data.message);
             
         } catch (err) {
             console.error("Erreur lors de l'envoi:", err);

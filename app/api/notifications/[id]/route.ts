@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAuthUser } from "@/lib/server-auth";
 
 // PATCH - Marquer une notification comme lue
 export async function PATCH(
@@ -9,9 +10,22 @@ export async function PATCH(
   try {
     const { id } = await params;
 
+    const auth = await requireAuthUser(request);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
+    const owned = await prisma.notification.findFirst({
+      where: { id: BigInt(id), userId: auth.userId },
+      select: { id: true },
+    });
+    if (!owned) {
+      return NextResponse.json({ error: "Notification non trouvée" }, { status: 404 });
+    }
+
     const notification = await prisma.notification.update({
       where: {
-        id: BigInt(id),
+        id: owned.id,
       },
       data: {
         read: true,
@@ -47,11 +61,20 @@ export async function DELETE(
   try {
     const { id } = await params;
 
-    await prisma.notification.delete({
+    const auth = await requireAuthUser(request);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
+    const { count } = await prisma.notification.deleteMany({
       where: {
         id: BigInt(id),
+        userId: auth.userId,
       },
     });
+    if (count === 0) {
+      return NextResponse.json({ error: "Notification non trouvée" }, { status: 404 });
+    }
 
     return NextResponse.json({ message: "Notification supprimée" });
   } catch (error) {

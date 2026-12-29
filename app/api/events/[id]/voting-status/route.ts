@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getEventVotingStatus } from "@/lib/event-voting";
+import { requireAuthUser } from "@/lib/server-auth";
+import { assertEventAccess } from "@/lib/event-access";
 
 function safeJson(obj: unknown) {
   return JSON.parse(
@@ -11,12 +13,22 @@ function safeJson(obj: unknown) {
 }
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const { id } = await params;
     const eventId = BigInt(id);
+
+    const auth = await requireAuthUser(request);
+    if (!auth.ok) {
+      return NextResponse.json({ message: auth.error }, { status: auth.status });
+    }
+
+    const access = await assertEventAccess(eventId, auth.userId.toString());
+    if (!access.ok) {
+      return NextResponse.json({ message: "Accès refusé" }, { status: access.status });
+    }
 
     const event = await prisma.event.findUnique({
       where: { id: eventId },

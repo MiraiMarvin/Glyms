@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { isCronRequest } from "@/lib/cron-auth";
 
 export async function GET(request: Request) {
   // Verify the request is from Vercel Cron (do not forget to set the CRON_SECRET variable in Vercel)
-  const authHeader = request.headers.get('authorization');
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isCronRequest(request)) {
     return NextResponse.json(
       { error: "Unauthorized" },
       { status: 401 }

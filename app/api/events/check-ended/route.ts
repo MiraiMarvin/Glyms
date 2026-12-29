@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendEmailTemplate } from "@/lib/brevo";
+import { isCronRequest } from "@/lib/cron-auth";
 
 /**
  * Cette route vérifie les événements terminés et crée des notifications de feedback
@@ -8,8 +9,7 @@ import { sendEmailTemplate } from "@/lib/brevo";
  */
 export async function POST(request: NextRequest) {
   // Vérifier l'auth si nécessaire
-  const authHeader = request.headers.get("authorization");
-  if (authHeader && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isCronRequest(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -27,7 +27,6 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    const isDev = process.env.NODE_ENV === "development";
     let notificationsCreated = 0;
 
     for (const event of allEvents) {
@@ -73,9 +72,8 @@ export async function POST(request: NextRequest) {
 
             // Envoyer le mail feedback uniquement à J+1
             if (isJ1) {
-              const recipient = isDev ? process.env.BREVO_TEST_EMAIL || "glyms.app@gmail.com" : user.email;
-              sendEmailTemplate({
-                to: [{ email: recipient, name: `${user.firstName} ${user.lastName}` }],
+              await sendEmailTemplate({
+                to: [{ email: user.email, name: `${user.firstName} ${user.lastName}` }],
                 templateId: Number(process.env.BREVO_TEMPLATE_ID_FEEDBACK),
                 params: { FIRSTNAME: user.firstName, EVENT_TITLE: event.title },
               }).catch((err) => console.error("Erreur mail feedback:", err));
@@ -97,12 +95,10 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Erreur lors de la vérification des événements:", error);
     return NextResponse.json(
-      {
-        error: "Erreur serveur",
-        message: error instanceof Error ? error.message : String(error),
-      },
+      { error: "Erreur serveur" },
       { status: 500 }
     );
   }
 }
 
+export const GET = POST;

@@ -24,6 +24,7 @@ import {
   searchTextPlaces,
 } from "@/lib/google-places-new";
 import { requireAuthUser } from "@/lib/server-auth";
+import { assertEventAccess } from "@/lib/event-access";
 
 const toJson = (data: unknown) =>
   JSON.parse(
@@ -51,6 +52,11 @@ export async function GET(
       return NextResponse.json({ message: auth.error }, { status: auth.status });
     }
     const userId = auth.userId;
+
+    const access = await assertEventAccess(eventId, auth.userId.toString());
+    if (!access.ok) {
+      return NextResponse.json({ message: "Accès refusé" }, { status: access.status });
+    }
 
     const event = await prisma.event.findUnique({
       where: { id: eventId },

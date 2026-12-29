@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify, type JWTPayload } from "jose";
-
-const JWT_SECRET = process.env.JWT_SECRET || "supersecretkey";
+import { getJwtSecret } from "@/lib/jwt-secret";
 
 export interface AuthUser {
   id: string;
@@ -36,7 +35,7 @@ export async function getAuthenticatedUser(
   if (!token) return null;
 
   try {
-    const secret = new TextEncoder().encode(JWT_SECRET);
+    const secret = new TextEncoder().encode(getJwtSecret());
     const { payload } = await jwtVerify(token, secret);
     return decodePayload(payload);
   } catch {

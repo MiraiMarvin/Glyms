@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { supabaseServer } from "@/lib/supabaseServer";
+import { requireAuthUser } from "@/lib/server-auth";
+
+const PROFILE_BUCKETS = ["avatars", "banners"];
 
 function safeJson(obj: unknown) {
   return JSON.parse(JSON.stringify(obj, (_, value) => (typeof value === "bigint" ? value.toString() : value)));
@@ -10,6 +13,10 @@ function safeJson(obj: unknown) {
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id: userId } = await params;
+    const auth = await requireAuthUser(request, userId);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
 
     // Récupérer l'utilisateur avec tous les champs disponibles
     const user = await prisma.user.findUnique({
@@ -66,8 +73,19 @@ function extractFileInfoFromUrl(url: string): { bucket: string; filename: string
 }
 
 // Fonction helper pour supprimer un fichier de Supabase Storage
-async function deleteFileFromStorage(bucket: string, filename: string): Promise<void> {
+async function deleteFileFromStorage(bucket: string, filename: string, ownerId: bigint): Promise<void> {
+  if (!PROFILE_BUCKETS.includes(bucket)) return;
+
   try {
+    const usedByAnotherProfile = await prisma.user.findFirst({
+      where: {
+        id: { not: ownerId },
+        OR: [{ photoUrl: { endsWith: `/${filename}` } }, { bannerUrl: { endsWith: `/${filename}` } }],
+      },
+      select: { id: true },
+    });
+    if (usedByAnotherProfile) return;
+
     const { error } = await supabaseServer.storage.from(bucket).remove([filename]);
 
     if (error) {
@@ -81,6 +99,10 @@ async function deleteFileFromStorage(bucket: string, filename: string): Promise<
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id: userId } = await params;
+    const auth = await requireAuthUser(request, userId);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
     const body = await request.json();
     const { firstName, lastName, email, password, photoUrl, bannerUrl } = body;
 
@@ -128,7 +150,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       if (currentUser?.photoUrl && currentUser.photoUrl !== photoUrl && currentUser.photoUrl.trim() !== "") {
         const oldFileInfo = extractFileInfoFromUrl(currentUser.photoUrl);
         if (oldFileInfo) {
-          await deleteFileFromStorage(oldFileInfo.bucket, oldFileInfo.filename);
+          await deleteFileFromStorage(oldFileInfo.bucket, oldFileInfo.filename, BigInt(userId));
         }
       }
       updateData.photoUrl = photoUrl;
@@ -140,7 +162,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       if (currentUser?.bannerUrl && currentUser.bannerUrl !== bannerUrl && currentUser.bannerUrl.trim() !== "") {
         const oldFileInfo = extractFileInfoFromUrl(currentUser.bannerUrl);
         if (oldFileInfo) {
-          await deleteFileFromStorage(oldFileInfo.bucket, oldFileInfo.filename);
+          await deleteFileFromStorage(oldFileInfo.bucket, oldFileInfo.filename, BigInt(userId));
         }
       }
       updateData.bannerUrl = bannerUrl;
@@ -182,6 +204,10 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id: userId } = await params;
+    const auth = await requireAuthUser(request, userId);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
     const body = await request.json().catch(() => ({}));
     const { password } = body;
 
@@ -194,11 +220,10 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       return NextResponse.json({ error: "Utilisateur non trouvé" }, { status: 404 });
     }
 
-    if (password) {
-      const valid = await bcrypt.compare(password, user.password);
-      if (!valid) {
-        return NextResponse.json({ error: "Mot de passe incorrect" }, { status: 401 });
-      }
+    const valid =
+      typeof password === "string" && (await bcrypt.compare(password, user.password));
+    if (!valid) {
+      return NextResponse.json({ error: "Mot de passe incorrect" }, { status: 401 });
     }
 
     await prisma.$transaction(async (tx) => {
@@ -230,7 +255,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     for (const url of [user.photoUrl, user.bannerUrl]) {
       if (url && url.trim() !== "") {
         const fileInfo = extractFileInfoFromUrl(url);
-        if (fileInfo) await deleteFileFromStorage(fileInfo.bucket, fileInfo.filename);
+        if (fileInfo) await deleteFileFromStorage(fileInfo.bucket, fileInfo.filename, user.id);
       }
     }
 

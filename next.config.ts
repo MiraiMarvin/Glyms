@@ -10,8 +10,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "maps.googleapis.com",
-        pathname: "/maps/api/place/photo/**",
+        hostname: "*.googleusercontent.com",
       },
       {
         protocol: "https",

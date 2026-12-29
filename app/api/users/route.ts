@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { generateETag, isNotModified, addCacheHeaders, CACHE_STRATEGIES } from "@/lib/cache-utils";
+import { requireAuthUser } from "@/lib/server-auth";
+import { requireSameCompany } from "@/lib/company-access";
 
 function safeJson(obj: unknown) {
   return JSON.parse(
@@ -15,9 +17,17 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const companyId = searchParams.get('companyId');
 
+    const auth = await requireAuthUser(request);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
     if (!companyId) {
       return NextResponse.json({ error: "Company ID requis" }, { status: 400 });
     }
+
+    const denied = await requireSameCompany(auth.userId.toString(), companyId);
+    if (denied) return denied;
 
     // Optimisé : Sélectionner uniquement les champs nécessaires
     const users = await prisma.user.findMany({

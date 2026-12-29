@@ -3,8 +3,8 @@ import {
   OFFICE_COOKIE_NAME,
   createOfficeToken,
   getOfficeCookieMaxAge,
-  validateOfficeCredentials,
 } from "@/lib/officeAuth";
+import { validateOfficeCredentials } from "@/lib/officeApiAuth";
 
 export async function POST(request: NextRequest) {
   try {
