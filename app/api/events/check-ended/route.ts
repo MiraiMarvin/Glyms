@@ -97,12 +97,10 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Erreur lors de la vérification des événements:", error);
     return NextResponse.json(
-      {
-        error: "Erreur serveur",
-        message: error instanceof Error ? error.message : String(error),
-      },
+      { error: "Erreur serveur" },
       { status: 500 }
     );
   }
 }
 
+export const GET = POST;
