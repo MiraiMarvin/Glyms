@@ -102,23 +102,24 @@ export function EventsSection({
   children,
 }: EventsSectionProps) {
   const stableUserId = typeof userId === "bigint" ? String(userId) : userId;
+  const requestKey = `${stableUserId}:${refreshKey}`;
   const [result, setResult] = useState<{
+    key: string;
     events: EventType[];
     error: string | null;
   } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    setResult(null);
     fetchEvents(stableUserId).then((data) => {
-      if (!cancelled) setResult(data);
+      if (!cancelled) setResult({ key: requestKey, ...data });
     });
     return () => {
       cancelled = true;
     };
-  }, [stableUserId, refreshKey]);
+  }, [stableUserId, requestKey]);
 
-  if (result === null) {
+  if (result === null || result.key !== requestKey) {
     return <>{fallback}</>;
   }
   return <>{children(result)}</>;

@@ -224,17 +224,18 @@ function HomePageContent() {
     });
   }, []);
 
+  const currentUserId = user?.id;
   const handleParticipate = useCallback(
     async (event: EventType) => {
-      if (!user?.id || !event.isPublic) return;
+      if (!currentUserId || !event.isPublic) return;
       const isCreator = !!(
-        event.createdBy?.id && String(event.createdBy.id) === String(user.id)
+        event.createdBy?.id && String(event.createdBy.id) === String(currentUserId)
       );
       if (isCreator || event.isParticipant) return;
-      const result = await joinEvent(event.id, user.id);
+      const result = await joinEvent(event.id, currentUserId);
       if (result) showPointsToast(50, "avoir rejoint un événement");
     },
-    [user?.id, joinEvent, showPointsToast],
+    [currentUserId, joinEvent, showPointsToast],
   );
 
   const closeLeaveModal = useCallback(() => {

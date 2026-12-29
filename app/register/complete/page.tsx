@@ -23,21 +23,16 @@ export default function RegisterCompletePage() {
 function RegisterCompleteContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [status, setStatus] = useState<Status>("loading");
-  const [message, setMessage] = useState("");
+  const sessionId = searchParams.get("session_id");
+  const [status, setStatus] = useState<Status>(sessionId ? "loading" : "error");
+  const [message, setMessage] = useState(
+    sessionId ? "" : "Session de paiement introuvable.",
+  );
   const finalizeStarted = useRef(false);
 
   useEffect(() => {
-    if (finalizeStarted.current) return;
+    if (!sessionId || finalizeStarted.current) return;
     finalizeStarted.current = true;
-
-    const sessionId = searchParams.get("session_id");
-
-    if (!sessionId) {
-      setStatus("error");
-      setMessage("Session de paiement introuvable.");
-      return;
-    }
 
     const finalize = async () => {
       try {
@@ -69,7 +64,7 @@ function RegisterCompleteContent() {
     };
 
     finalize();
-  }, [searchParams]);
+  }, [sessionId]);
 
   return (
     <section className="flex items-center justify-center h-screen p-10">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
     addMinutesToTime,
     COMMON_START_TIMES,
@@ -34,21 +34,20 @@ export function TimeRangePicker({
   startError,
   endError,
 }: TimeRangePickerProps) {
-  const [durationMinutes, setDurationMinutes] = useState<number | null>(120);
+  const [selectedDuration, setSelectedDuration] = useState<number | null>(120);
   const [customEnd, setCustomEnd] = useState(false);
 
-  useEffect(() => {
-    if (!startTime || !endTime || customEnd) return;
-    const preset = DURATION_PRESETS.find(
-      (p) => addMinutesToTime(startTime, p.minutes) === endTime,
-    );
-    setDurationMinutes(preset?.minutes ?? null);
-  }, [startTime, endTime, customEnd]);
+  const durationMinutes =
+    !startTime || !endTime || customEnd
+      ? selectedDuration
+      : (DURATION_PRESETS.find(
+          (p) => addMinutesToTime(startTime, p.minutes) === endTime,
+        )?.minutes ?? null);
 
   const applyDuration = (minutes: number) => {
     if (!startTime) return;
     setCustomEnd(false);
-    setDurationMinutes(minutes);
+    setSelectedDuration(minutes);
     onEndChange(addMinutesToTime(startTime, minutes));
   };
 

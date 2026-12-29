@@ -28,7 +28,7 @@ export default function RankingPage() {
   const [selectedBadgeId, setSelectedBadgeId] = useState<bigint | null>(null);
   const [currentPoints, setCurrentPoints] = useState(0);
   const [loadingData, setLoadingData] = useState(true);
-  const [activeBadge, setActiveBadge] = useState<Badge | null>(null);
+  const [pickedBadge, setPickedBadge] = useState<Badge | null>(null);
 
   // Charger les données depuis l'API
   useEffect(() => {
@@ -82,17 +82,10 @@ export default function RankingPage() {
     }
   };
 
-  // Initialiser le badge actif avec le badge actuel de l'utilisateur
-  useEffect(() => {
-    if (badges.length > 0 && !activeBadge) {
-      const current = [...badges].reverse().find((badge) => currentPoints >= badge.pointsRequired);
-      setActiveBadge(current || badges[0]);
-    }
-  }, [badges, currentPoints, activeBadge]);
-
   // Calculer le badge actuel et le prochain palier
   const maxPoints = 1000; // Point maximum pour la jauge
   const currentBadge = [...badges].reverse().find((badge) => currentPoints >= badge.pointsRequired);
+  const activeBadge = pickedBadge ?? currentBadge ?? badges[0] ?? null;
   const nextBadge = badges.find((badge) => currentPoints < badge.pointsRequired);
   // Progression globale sur 1000 points
   const progressPercentage = Math.min((currentPoints / maxPoints) * 100, 100);
@@ -155,7 +148,7 @@ export default function RankingPage() {
                 return (
                   <button
                     key={badge.id.toString()}
-                    onClick={() => setActiveBadge(badge)}
+                    onClick={() => setPickedBadge(badge)}
                     className={`bg-[var(--color-grey-two)] rounded-lg w-28 h-28 flex items-center justify-center transition-all overflow-visible relative ${
                       activeBadge?.id === badge.id ? 'ring-2 ring-[var(--color-main)]' : ''
                     }`}

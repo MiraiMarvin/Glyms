@@ -17,8 +17,8 @@ const SetPasswordForm = () => {
     const [message, setMessage] = useState('');
     const [errorMsg, setErrorMsg] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [token, setToken] = useState('');
-    const [email, setEmail] = useState('');
+    const token = decodeURIComponent(searchParams.get('token') ?? '');
+    const email = decodeURIComponent(searchParams.get('email') ?? '');
 
     // Rediriger vers /home si l'utilisateur est déjà connecté
     useEffect(() => {
@@ -26,22 +26,6 @@ const SetPasswordForm = () => {
             router.push('/home');
         }
     }, [user, isUserLoading, router]);
-
-    // Initialiser les paramètres de l'URL au chargement
-    useEffect(() => {
-        const tokenParam = searchParams.get('token');
-        const emailParam = searchParams.get('email');
-        if (tokenParam) {
-            // Décoder le token si nécessaire (les caractères hex ne devraient pas être encodés, mais au cas où)
-            const decodedToken = decodeURIComponent(tokenParam);
-            setToken(decodedToken);
-            console.log("Token récupéré depuis URL:", {
-                length: decodedToken.length,
-                preview: decodedToken.substring(0, 10) + "..."
-            });
-        }
-        if (emailParam) setEmail(decodeURIComponent(emailParam));
-    }, [searchParams]);
 
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();

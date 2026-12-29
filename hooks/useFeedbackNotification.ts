@@ -14,10 +14,7 @@ export function useFeedbackNotification() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (isLoading || !user) {
-      setLoading(false);
-      return;
-    }
+    if (isLoading || !user) return;
 
     const fetchPendingFeedback = async () => {
       try {
@@ -104,5 +101,5 @@ export function useFeedbackNotification() {
     setPendingFeedback(null);
   };
 
-  return { pendingFeedback, loading, clearPendingFeedback };
+  return { pendingFeedback, loading: isLoading || !user ? false : loading, clearPendingFeedback };
 }

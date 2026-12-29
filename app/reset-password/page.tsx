@@ -17,8 +17,8 @@ const ResetPasswordForm = () => {
     const [message, setMessage] = useState('');
     const [errorMsg, setErrorMsg] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [token, setToken] = useState('');
-    const [email, setEmail] = useState('');
+    const token = searchParams.get('token') ?? '';
+    const email = decodeURIComponent(searchParams.get('email') ?? '');
 
     // Rediriger vers /home si l'utilisateur est déjà connecté
     useEffect(() => {
@@ -26,14 +26,6 @@ const ResetPasswordForm = () => {
             router.push('/home');
         }
     }, [user, isUserLoading, router]);
-
-    // Initialiser les paramètres de l'URL au chargement
-    useEffect(() => {
-        const tokenParam = searchParams.get('token');
-        const emailParam = searchParams.get('email');
-        if (tokenParam) setToken(tokenParam);
-        if (emailParam) setEmail(decodeURIComponent(emailParam));
-    }, [searchParams, setToken, setEmail]);
 
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();

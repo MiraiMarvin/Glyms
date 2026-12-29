@@ -32,7 +32,7 @@ interface MapProps {
 
 export default function GoogleMapComponent({ address, places = [] }: MapProps) {
   const [center, setCenter] = useState(defaultCenter);
-  const [isGeocoding, setIsGeocoding] = useState(false);
+  const [geocodedAddress, setGeocodedAddress] = useState<string | null>(null);
   const markerRefs = useRef<{ [key: string]: google.maps.Marker | null }>({});
   const infoWindowRef = useRef<google.maps.InfoWindow | null>(null);
 
@@ -54,12 +54,10 @@ export default function GoogleMapComponent({ address, places = [] }: MapProps) {
       return;
     }
 
-    setIsGeocoding(true);
-
     const geocoder = new google.maps.Geocoder();
 
     geocoder.geocode({ address: address }, (results, status) => {
-      setIsGeocoding(false);
+      setGeocodedAddress(address);
 
       if (status === "OK" && results && results[0]) {
         const location = results[0].geometry.location;
@@ -80,6 +78,8 @@ export default function GoogleMapComponent({ address, places = [] }: MapProps) {
       geocodeWithJavaScriptAPI(address);
     }
   }, [address, isLoaded]);
+
+  const isGeocoding = !!address && isLoaded && geocodedAddress !== address;
 
   if (loadError) {
     console.error("❌ Erreur de chargement Google Maps:", loadError);

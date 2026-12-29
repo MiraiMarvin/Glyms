@@ -72,15 +72,9 @@ export const useEvents = (userId?: string) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchEvents = () => {
-    if (!userId) {
-      setLoading(false);
-      return Promise.resolve();
-    }
-
-    setLoading(true);
-    return fetch(
-      `/api/events?userId=${encodeURIComponent(userId)}&_ts=${Date.now()}`,
+  const loadEvents = (id: string) =>
+    fetch(
+      `/api/events?userId=${encodeURIComponent(id)}&_ts=${Date.now()}`,
       {
         cache: "no-store",
       },
@@ -96,10 +90,15 @@ export const useEvents = (userId?: string) => {
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
+
+  const fetchEvents = () => {
+    if (!userId) return Promise.resolve();
+    setLoading(true);
+    return loadEvents(userId);
   };
 
   useEffect(() => {
-    fetchEvents();
+    if (userId) loadEvents(userId);
   }, [userId]);
 
   useEffect(() => {
@@ -129,7 +128,7 @@ export const useEvents = (userId?: string) => {
     return () => window.removeEventListener("eventsUpdated", onUpdate);
   }, [userId]);
 
-  return { events, loading, error, setEvents, refetch: fetchEvents };
+  return { events, loading: userId ? loading : false, error, setEvents, refetch: fetchEvents };
 };
 
 export const filterEventsByStatus = (

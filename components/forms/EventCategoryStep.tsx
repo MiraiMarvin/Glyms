@@ -36,6 +36,21 @@ const CATEGORY_BG: Record<string, string> = {
   sport: "bg-white",
 };
 
+const RadioIndicator = ({ selected }: { selected: boolean }) => (
+  <span
+    aria-hidden
+    className={`inline-flex w-5 h-5 rounded-full border-2 items-center justify-center transition-colors ${
+      selected
+        ? "border-[var(--color-main)]"
+        : "border-[var(--color-grey-two)]"
+    }`}
+  >
+    {selected && (
+      <span className="w-2.5 h-2.5 rounded-full bg-[var(--color-main)]" />
+    )}
+  </span>
+);
+
 export function EventCategoryStep({
   value,
   onChange,
@@ -60,20 +75,6 @@ export function EventCategoryStep({
     return choice.kind === "category" && choice.categoryId === value.categoryId;
   };
 
-  const RadioIndicator = ({ selected }: { selected: boolean }) => (
-    <span
-      aria-hidden
-      className={`inline-flex w-5 h-5 rounded-full border-2 items-center justify-center transition-colors ${
-        selected
-          ? "border-[var(--color-main)]"
-          : "border-[var(--color-grey-two)]"
-      }`}
-    >
-      {selected && (
-        <span className="w-2.5 h-2.5 rounded-full bg-[var(--color-main)]" />
-      )}
-    </span>
-  );
 
   return (
     <div className="w-full max-w-4xl">

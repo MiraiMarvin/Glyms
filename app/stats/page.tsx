@@ -53,10 +53,12 @@ interface StatsData {
 export default function StatsPage() {
   const { user, isLoading } = useUser();
   const router = useRouter();
-  const [stats, setStats] = useState<StatsData | null>(null);
-  const [loading, setLoading] = useState(true);
   const [period, setPeriod] = useState("all");
   const [city, setCity] = useState("all");
+  const requestKey = user ? `${user.id}|${period}|${city}` : null;
+  const [loaded, setLoaded] = useState<{ key: string; stats: StatsData | null } | null>(null);
+  const stats = loaded?.stats ?? null;
+  const loading = requestKey === null || loaded?.key !== requestKey;
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -65,31 +67,27 @@ export default function StatsPage() {
   }, [user, isLoading, router]);
 
   useEffect(() => {
-    if (user) {
-      fetchStats();
-    }
-  }, [user, period, city]);
+    if (!user || !requestKey) return;
+    let cancelled = false;
+    const params = new URLSearchParams({
+      userId: user.id.toString(),
+      period,
+    });
+    if (city !== "all") params.append("city", city);
 
-  const fetchStats = async () => {
-    if (!user) return;
-    
-    setLoading(true);
-    try {
-      const params = new URLSearchParams({
-        userId: user.id.toString(),
-        period,
+    fetch(`/api/stats?${params.toString()}`)
+      .then((response) => response.json())
+      .then((data: StatsData) => {
+        if (!cancelled) setLoaded({ key: requestKey, stats: data });
+      })
+      .catch((error) => {
+        console.error("Erreur lors du chargement des statistiques:", error);
+        if (!cancelled) setLoaded({ key: requestKey, stats: null });
       });
-      if (city !== "all") params.append("city", city);
-
-      const response = await fetch(`/api/stats?${params.toString()}`);
-      const data = await response.json();
-      setStats(data);
-    } catch (error) {
-      console.error("Erreur lors du chargement des statistiques:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    return () => {
+      cancelled = true;
+    };
+  }, [user, period, city, requestKey]);
 
   if (isLoading || loading) {
     return (

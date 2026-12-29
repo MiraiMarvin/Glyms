@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import MainButton from "./ui/MainButton";
 import { useToast } from "@/context/ToastContext";
 
@@ -29,18 +29,6 @@ export default function FeedbackModal({
   const [dontWantToComment, setDontWantToComment] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // Réinitialiser le formulaire quand la modal s'ouvre
-  useEffect(() => {
-    if (isOpen) {
-      setCurrentStep(1);
-      setParticipated(null);
-      setRating(null);
-      setMessage("");
-      setDontWantToComment(false);
-      setError(null);
-    }
-  }, [isOpen]);
 
   const handleParticipationAnswer = (answer: boolean) => {
     setParticipated(answer);

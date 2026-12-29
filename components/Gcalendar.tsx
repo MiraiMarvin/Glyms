@@ -305,12 +305,7 @@ const MiniCalendar = ({ eventsData = [] }: MiniCalendarProps) => {
     }
   }, [isLoading, user, convertAPIEventToCalendarEvent]);
 
-  // Utiliser les événements passés en props si disponibles
-  useEffect(() => {
-    if (eventsData.length > 0) {
-      setEvents(eventsData);
-    }
-  }, [eventsData]);
+  const displayedEvents = eventsData.length > 0 ? eventsData : events;
 
   // Vérifier l'état du scroll pour afficher/masquer les boutons (seulement pour desktop)
   const checkScrollPosition = useCallback(() => {
@@ -415,7 +410,7 @@ const MiniCalendar = ({ eventsData = [] }: MiniCalendarProps) => {
     const dateKey = `${year}-${String(month + 1).padStart(2, "0")}-${String(
       day
     ).padStart(2, "0")}`;
-    return events.filter((event) => event.date === dateKey);
+    return displayedEvents.filter((event) => event.date === dateKey);
   };
 
   // Style d'une case selon les catégories distinctes présentes ce jour-là :

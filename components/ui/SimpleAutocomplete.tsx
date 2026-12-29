@@ -41,7 +41,9 @@ export default function SimpleAutocomplete({
   const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
   // Ref pour toujours appeler la dernière version du callback (listener attaché une seule fois)
   const onPlaceSelectedRef = useRef(onPlaceSelected);
-  onPlaceSelectedRef.current = onPlaceSelected;
+  useEffect(() => {
+    onPlaceSelectedRef.current = onPlaceSelected;
+  });
 
   useEffect(() => {
     // Fonction pour initialiser l'autocomplete

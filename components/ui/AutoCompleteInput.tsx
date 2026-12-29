@@ -1,7 +1,7 @@
 // components/AutoCompleteInput.tsx
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 interface Props {
   value: string;
@@ -37,19 +37,19 @@ export default function AutoCompleteInput({ value, onChange, placeholder }: Prop
   const [isLoading, setIsLoading] = useState(false);
 
   // Debounce pour éviter trop de requêtes
-  let timeoutId: NodeJS.Timeout;
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const handleInputChange = (inputValue: string) => {
     onChange(inputValue);
     
     // Clear le timeout précédent
-    clearTimeout(timeoutId);
+    clearTimeout(timeoutRef.current);
     
     if (inputValue.length > 2) {
       setIsLoading(true);
       
       // Debounce de 300ms
-      timeoutId = setTimeout(async () => {
+      timeoutRef.current = setTimeout(async () => {
         const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
         if (!apiKey) {
           console.error('❌ NEXT_PUBLIC_GOOGLE_MAPS_API_KEY n\'est pas définie dans les variables d\'environnement');

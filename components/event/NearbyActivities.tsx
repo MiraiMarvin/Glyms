@@ -45,7 +45,11 @@ const NearbyActivities = ({
   const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
   const [isBlacklisting, setIsBlacklisting] = useState(false);
   const [votedGoogleMapsTags, setVotedGoogleMapsTags] = useState<string[]>([]);
-  const [tagsLoaded, setTagsLoaded] = useState(false); // État pour savoir si les tags ont été chargés
+  const [tagsLoadedFor, setTagsLoadedFor] = useState<string | null>(null);
+
+  const isConfirmed = !!city && eventState?.toLowerCase() === "confirmed";
+  const tagsLoaded = tagsLoadedFor === eventId;
+  const visiblePlaces = isConfirmed ? places : [];
 
   // Utiliser useRef pour stocker la dernière valeur de blacklistedPlaceIds
   // pour éviter les re-renders infinis
@@ -55,11 +59,7 @@ const NearbyActivities = ({
   // Récupérer les tags Google Maps stockés dans l'événement si confirmé
   useEffect(() => {
     // ✅ Ne récupérer les tags QUE si l'événement est confirmé
-    if (!eventId || eventState?.toLowerCase() !== "confirmed") {
-      setVotedGoogleMapsTags([]);
-      setTagsLoaded(false);
-      return;
-    }
+    if (!eventId || eventState?.toLowerCase() !== "confirmed") return;
 
     const fetchEventData = async () => {
       try {
@@ -96,11 +96,10 @@ const NearbyActivities = ({
         );
         setVotedGoogleMapsTags([]);
       } finally {
-        setTagsLoaded(true);
+        setTagsLoadedFor(eventId);
       }
     };
 
-    setTagsLoaded(false); // Réinitialiser avant de charger
     fetchEventData();
   }, [eventId, eventState]);
 
@@ -131,11 +130,7 @@ const NearbyActivities = ({
   // Récupérer les lieux recommandés - UNIQUEMENT si l'événement est confirmé
   useEffect(() => {
     // ✅ Vérification stricte : ne rien faire si l'événement n'est pas confirmé
-    if (!city || eventState?.toLowerCase() !== "confirmed") {
-      setLoading(false);
-      setPlaces([]); // S'assurer qu'il n'y a pas de lieux affichés
-      return;
-    }
+    if (!isConfirmed) return;
 
     // ✅ Attendre que les tags soient chargés avant de fetch les places
     // (sauf si on a déjà déterminé qu'il n'y a pas de tags)
@@ -230,7 +225,7 @@ const NearbyActivities = ({
     fetchPlaces();
     // Ne pas inclure blacklistedPlaceIds et onPlacesLoaded dans les dépendances
     // pour éviter les boucles infinies
-  }, [city, maxDistance, eventState, votedGoogleMapsTags, eventId, tagsLoaded]);
+  }, [city, maxDistance, isConfirmed, votedGoogleMapsTags, eventId, tagsLoaded]);
 
   // Fonction pour obtenir les étoiles
   const renderStars = (rating?: number) => {
@@ -297,7 +292,7 @@ const NearbyActivities = ({
     );
   }
 
-  if (loading) {
+  if (isConfirmed && loading) {
     return (
       <div className="py-8">
         <h3 className="text-h3 font-urbanist mb-6 text-[var(--color-text)]">
@@ -362,7 +357,7 @@ const NearbyActivities = ({
     );
   }
 
-  if (places.length === 0) {
+  if (visiblePlaces.length === 0) {
     return (
       <div className="py-8">
         <h3 className="text-h3 font-urbanist mb-6 text-[var(--color-text)]">
@@ -502,7 +497,7 @@ const NearbyActivities = ({
       </h3>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {places.map((place, index) => (
+        {visiblePlaces.map((place, index) => (
           <div
             key={place.id}
             className="relative rounded-xl border border-gray-200 p-6 overflow-hidden cursor-pointer hover:shadow-lg transition-all duration-200 bg-white"

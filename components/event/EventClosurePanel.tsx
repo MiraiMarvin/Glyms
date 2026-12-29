@@ -85,38 +85,37 @@ export default function EventClosurePanel({
     return map;
   }, [status?.datePresence]);
 
+  const userId = user?.id;
   const fetchStatus = useCallback(async () => {
-    if (!user?.id) return;
+    if (!userId) return;
     try {
       const response = await fetch(
-        `/api/events/${eventId}/close?userId=${encodeURIComponent(user.id)}`,
+        `/api/events/${eventId}/close?userId=${encodeURIComponent(userId)}`,
       );
       if (!response.ok) return;
-      setStatus(await response.json());
+      const nextStatus: ClosureStatus = await response.json();
+      setStatus(nextStatus);
+      if (nextStatus.confirmedDates && nextStatus.confirmedDates.length > 0) {
+        setChosenDates([...nextStatus.confirmedDates].map((d) => d.slice(0, 10)).sort());
+      } else if ((nextStatus.datePresence?.length ?? 0) > 0) {
+        setChosenDates([nextStatus.datePresence![0].date]);
+      }
     } catch (err) {
       console.error("Erreur statut clôture:", err);
     }
-  }, [eventId, user?.id]);
+  }, [eventId, userId]);
 
   useEffect(() => {
-    void fetchStatus();
+    const loadInitialStatus = async () => {
+      await fetchStatus();
+    };
+    void loadInitialStatus();
 
     const onPreferencesUpdated = () => void fetchStatus();
     window.addEventListener("preferencesUpdated", onPreferencesUpdated);
     return () =>
       window.removeEventListener("preferencesUpdated", onPreferencesUpdated);
   }, [fetchStatus]);
-
-  // Pré-remplir la sélection de dates avec les dates déjà retenues (le cas
-  // échéant), sinon avec le jour de plus forte présence.
-  useEffect(() => {
-    if (!status) return;
-    if (status.confirmedDates && status.confirmedDates.length > 0) {
-      setChosenDates([...status.confirmedDates].map((d) => d.slice(0, 10)).sort());
-    } else if ((status.datePresence?.length ?? 0) > 0) {
-      setChosenDates([status.datePresence![0].date]);
-    }
-  }, [status]);
 
   const handleClose = async () => {
     if (!user?.id) return;

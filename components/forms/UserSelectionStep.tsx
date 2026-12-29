@@ -42,7 +42,6 @@ export const UserSelectionStep = ({
   const [error, setError] = useState<string | null>(null);
   const [searchEmail, setSearchEmail] = useState("");
   const [companyName, setCompanyName] = useState<string>("");
-  const [isCompanySelected, setIsCompanySelected] = useState(false);
   const [selectedTeams, setSelectedTeams] = useState<Set<string>>(new Set());
 
   // Charger les utilisateurs de l'entreprise
@@ -106,6 +105,16 @@ export const UserSelectionStep = ({
     return emailMatch || firstNameMatch || lastNameMatch;
   });
 
+  const isCompanySelected =
+    filteredUsers.length > 0 &&
+    filteredUsers.every(user => selectedUserIds.includes(user.id));
+  const allTeamsSelected =
+    teams.length > 0 &&
+    teams.every(team => team.users.every(user => selectedUserIds.includes(user.id)));
+  const effectiveSelectedTeams = allTeamsSelected
+    ? new Set(teams.map(team => team.id))
+    : selectedTeams;
+
   // Le créateur est automatiquement inclus → 1 place réservée pour lui
   const limiteInvites = maxPersons != null ? maxPersons - 1 : null;
 
@@ -138,12 +147,11 @@ export const UserSelectionStep = ({
       const allTeamIds = new Set(teams.map(team => team.id));
       setSelectedTeams(allTeamIds);
     }
-    setIsCompanySelected(!isCompanySelected);
   };
 
   // Gérer la sélection/désélection d'une équipe
   const handleTeamToggle = (teamId: string) => {
-    const newSelectedTeams = new Set(selectedTeams);
+    const newSelectedTeams = new Set(effectiveSelectedTeams);
     const team = teams.find(t => t.id === teamId);
 
     if (!team) return;
@@ -172,28 +180,6 @@ export const UserSelectionStep = ({
     setSelectedTeams(newSelectedTeams);
   };
 
-  // Vérifier si tous les utilisateurs de l'entreprise sont sélectionnés
-  useEffect(() => {
-    if (filteredUsers.length > 0) {
-      const allSelected = filteredUsers.every(user => selectedUserIds.includes(user.id));
-      setIsCompanySelected(allSelected);
-    }
-  }, [selectedUserIds, filteredUsers]);
-
-  // Vérifier si toutes les équipes sont sélectionnées
-  useEffect(() => {
-    if (teams.length > 0) {
-      const allTeamsSelected = teams.every(team => {
-        const teamUserIds = team.users.map(user => user.id);
-        return teamUserIds.every(id => selectedUserIds.includes(id));
-      });
-
-      if (allTeamsSelected) {
-        const allTeamIds = new Set(teams.map(team => team.id));
-        setSelectedTeams(allTeamIds);
-      }
-    }
-  }, [selectedUserIds, teams]);
 
   if (loading) {
     return (
@@ -278,13 +264,13 @@ export const UserSelectionStep = ({
                 type="button"
                 onClick={() => handleTeamToggle(team.id)}
                 className={`inline-flex items-center gap-2 px-3 py-2 border-2 rounded-lg w-fit transition-all font-poppins ${
-                  selectedTeams.has(team.id)
+                  effectiveSelectedTeams.has(team.id)
                     ? 'bg-[var(--color-main)] border-[var(--color-main)] text-white'
                     : 'border-[var(--color-grey-two)] text-[var(--color-text)] hover:border-[var(--color-main)]'
                 }`}
               >
                 <span className="text-md font-medium">{team.name}</span>
-                <span className={`text-xs ${selectedTeams.has(team.id) ? 'text-white/90' : 'text-[var(--color-grey-three)]'}`}>
+                <span className={`text-xs ${effectiveSelectedTeams.has(team.id) ? 'text-white/90' : 'text-[var(--color-grey-three)]'}`}>
                   {team.users.length} utilisateur(s)
                 </span>
               </button>

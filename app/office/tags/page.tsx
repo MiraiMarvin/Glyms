@@ -65,9 +65,7 @@ export default function OfficeTagsPage() {
   const [newSubGroupName, setNewSubGroupName] = useState("");
   const [newSubGroupParentId, setNewSubGroupParentId] = useState("");
 
-  const loadTags = async () => {
-    setLoading(true);
-    setError(null);
+  const fetchTags = async () => {
     try {
       const response = await fetch("/api/office/google-tags", {
         cache: "no-store",
@@ -96,8 +94,17 @@ export default function OfficeTagsPage() {
     }
   };
 
+  const loadTags = async () => {
+    setLoading(true);
+    setError(null);
+    await fetchTags();
+  };
+
   useEffect(() => {
-    loadTags();
+    const loadInitialTags = async () => {
+      await fetchTags();
+    };
+    loadInitialTags();
   }, []);
 
   const filteredRows = useMemo(() => {

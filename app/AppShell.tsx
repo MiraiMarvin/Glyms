@@ -36,15 +36,8 @@ const hideHeaderRoutes = [
 function OnboardingProvider({ children }: { children: ReactNode }) {
   const { showOnboarding, isChecking, markOnboardingAsSeen } = useOnboarding();
   const [currentStep, setCurrentStep] = useState(1);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-
-  // Ouvrir le modal quand l'onboarding doit être affiché
-  useEffect(() => {
-    if (showOnboarding && !isChecking) {
-      setIsModalOpen(true);
-      setCurrentStep(1);
-    }
-  }, [showOnboarding, isChecking]);
+  const [isDismissed, setIsDismissed] = useState(false);
+  const isModalOpen = showOnboarding && !isChecking && !isDismissed;
 
   const handleNextStep = () => {
     if (currentStep < 3) {
@@ -58,11 +51,11 @@ function OnboardingProvider({ children }: { children: ReactNode }) {
   const handleFinish = async () => {
     try {
       await markOnboardingAsSeen();
-      setIsModalOpen(false);
+      setIsDismissed(true);
     } catch (error) {
       console.error("Erreur lors de la finalisation de l'onboarding:", error);
       // Fermer le modal même en cas d'erreur pour ne pas bloquer l'utilisateur
-      setIsModalOpen(false);
+      setIsDismissed(true);
     }
   };
 
