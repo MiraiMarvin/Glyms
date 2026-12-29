@@ -59,13 +59,8 @@ export async function POST(req: NextRequest) {
     const resetLink = `${baseUrl}/reset-password?token=${resetToken}&email=${encodeURIComponent(user.email)}`;
 
     try {
-      const isDevelopment = process.env.NODE_ENV === "development";
-      const recipientEmail = isDevelopment
-        ? process.env.BREVO_TEST_EMAIL || "glyms.app@gmail.com"
-        : user.email;
-
       await sendEmailTemplate({
-        to: [{ email: recipientEmail, name: `${user.firstName} ${user.lastName}` }],
+        to: [{ email: user.email, name: `${user.firstName} ${user.lastName}` }],
         templateId: Number(process.env.BREVO_TEMPLATE_ID_RESET_PASSWORD),
         params: {
           USER_EMAIL: user.email,

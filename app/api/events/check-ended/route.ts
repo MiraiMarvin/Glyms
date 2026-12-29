@@ -27,7 +27,6 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    const isDev = process.env.NODE_ENV === "development";
     let notificationsCreated = 0;
 
     for (const event of allEvents) {
@@ -73,9 +72,8 @@ export async function POST(request: NextRequest) {
 
             // Envoyer le mail feedback uniquement à J+1
             if (isJ1) {
-              const recipient = isDev ? process.env.BREVO_TEST_EMAIL || "glyms.app@gmail.com" : user.email;
-              sendEmailTemplate({
-                to: [{ email: recipient, name: `${user.firstName} ${user.lastName}` }],
+              await sendEmailTemplate({
+                to: [{ email: user.email, name: `${user.firstName} ${user.lastName}` }],
                 templateId: Number(process.env.BREVO_TEMPLATE_ID_FEEDBACK),
                 params: { FIRSTNAME: user.firstName, EVENT_TITLE: event.title },
               }).catch((err) => console.error("Erreur mail feedback:", err));
