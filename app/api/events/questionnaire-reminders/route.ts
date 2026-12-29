@@ -29,7 +29,6 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    const isDev = process.env.NODE_ENV === "development";
     let emailsSent = 0;
 
     for (const event of events) {
@@ -44,9 +43,8 @@ export async function POST(request: NextRequest) {
         });
         if (alreadySent) continue;
 
-        const recipient = isDev ? process.env.BREVO_TEST_EMAIL || "glyms.app@gmail.com" : user.email;
-        sendEmailTemplate({
-          to: [{ email: recipient, name: `${user.firstName} ${user.lastName}` }],
+        await sendEmailTemplate({
+          to: [{ email: user.email, name: `${user.firstName} ${user.lastName}` }],
           templateId: Number(process.env.BREVO_TEMPLATE_ID_QUESTIONNAIRE_REMINDER),
           params: { FIRSTNAME: user.firstName, EVENT_TITLE: event.title },
         }).catch((err) => console.error("Erreur mail reminder questionnaire:", err));

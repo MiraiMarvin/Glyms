@@ -36,12 +36,6 @@ async function getOrCreateTeam(
   return team.id;
 }
 
-function resolveRecipient(realEmail: string, isDevelopment: boolean): string {
-  return isDevelopment
-    ? process.env.BREVO_TEST_EMAIL || "glyms.app@gmail.com"
-    : realEmail;
-}
-
 async function sendWelcomeEmailSafe(opts: {
   email: string;
   name: string;
@@ -52,7 +46,7 @@ async function sendWelcomeEmailSafe(opts: {
 }): Promise<void> {
   try {
     await sendEmailTemplate({
-      to: [{ email: resolveRecipient(opts.email, opts.isDevelopment), name: opts.name }],
+      to: [{ email: opts.email, name: opts.name }],
       templateId: opts.templateId,
       params: {
         FIRSTNAME: opts.firstName,

@@ -7,6 +7,15 @@ export const BREVO_SENDER = {
   email: process.env.BREVO_FROM_EMAIL || "contact@glyms-app.fr",
 };
 
+function resolveRecipients(to: { email: string; name?: string }[]) {
+  if (process.env.NODE_ENV !== "development") return to;
+  const testEmail = process.env.BREVO_TEST_EMAIL;
+  if (!testEmail) {
+    throw new Error("BREVO_TEST_EMAIL environment variable is not set");
+  }
+  return to.map((recipient) => ({ ...recipient, email: testEmail }));
+}
+
 export async function sendEmail({
   to,
   subject,
@@ -18,7 +27,7 @@ export async function sendEmail({
 }) {
   return client.transactionalEmails.sendTransacEmail({
     sender: BREVO_SENDER,
-    to,
+    to: resolveRecipients(to),
     subject,
     htmlContent: html,
   });
@@ -35,7 +44,7 @@ export async function sendEmailTemplate({
 }) {
   return client.transactionalEmails.sendTransacEmail({
     sender: BREVO_SENDER,
-    to,
+    to: resolveRecipients(to),
     templateId,
     params,
   });

@@ -52,12 +52,8 @@ export async function POST(req: Request) {
 
     // Envoyer le mail de bienvenue à la première connexion
     if (!user.welcomeEmailSent) {
-      const recipientEmail = process.env.NODE_ENV === "development"
-        ? process.env.BREVO_TEST_EMAIL || "glyms.app@gmail.com"
-        : user.email;
-
-      sendEmailTemplate({
-        to: [{ email: recipientEmail, name: `${user.firstName} ${user.lastName}` }],
+      await sendEmailTemplate({
+        to: [{ email: user.email, name: `${user.firstName} ${user.lastName}` }],
         templateId: Number(process.env.BREVO_TEMPLATE_ID_WELCOME_COLLABORATEUR),
         params: { FIRSTNAME: user.firstName },
       }).catch(err => console.error("Erreur envoi mail bienvenue:", err));
