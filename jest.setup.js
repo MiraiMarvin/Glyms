@@ -11,6 +11,8 @@ if (typeof globalThis.TextDecoder === "undefined") {
   globalThis.TextDecoder = TextDecoder;
 }
 
+process.env.DATABASE_URL ||= "postgresql://test:test@127.0.0.1:5432/test";
+
 // Used for __mocks__ with manual mocks
 jest.mock("next/navigation", () => ({
   useRouter() {
