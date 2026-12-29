@@ -426,3 +426,14 @@ model EventPlaceProposal {
   @@map("event_place_proposals")
 }
 
+
+model LoginAttempt {
+  id        BigInt   @id @default(autoincrement())
+  email     String
+  ip        String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([email, createdAt])
+  @@index([ip, createdAt])
+  @@map("login_attempts")
+}

@@ -6,6 +6,10 @@ import jwt from "jsonwebtoken";
 import { sendEmailTemplate } from "@/lib/brevo";
 import { getJwtSecret } from "@/lib/jwt-secret";
 
+const FAILURE_WINDOW_MS = 15 * 60 * 1000;
+const MAX_FAILURES_PER_EMAIL = 5;
+const MAX_FAILURES_PER_IP = 20;
+
 export async function POST(req: Request) {
   try {
     const { email, password } = await req.json();
@@ -17,21 +21,39 @@ export async function POST(req: Request) {
       );
     }
 
+    const attemptEmail = String(email).toLowerCase().trim();
+    const ip =
+      req.headers.get("x-real-ip") ||
+      req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+      "unknown";
+    const since = new Date(Date.now() - FAILURE_WINDOW_MS);
+    const [emailFailures, ipFailures] = await Promise.all([
+      prisma.loginAttempt.count({
+        where: { email: attemptEmail, createdAt: { gte: since } },
+      }),
+      prisma.loginAttempt.count({ where: { ip, createdAt: { gte: since } } }),
+    ]);
+
+    if (
+      emailFailures >= MAX_FAILURES_PER_EMAIL ||
+      ipFailures >= MAX_FAILURES_PER_IP
+    ) {
+      return NextResponse.json(
+        { error: "Trop de tentatives. Réessayez dans 15 minutes." },
+        { status: 429 },
+      );
+    }
+
     const user = await prisma.user.findUnique({ where: { email } });
-    if (!user) {
+    if (!user || !(await bcrypt.compare(password, user.password))) {
+      await prisma.loginAttempt.create({ data: { email: attemptEmail, ip } });
       return NextResponse.json(
         { error: "Email ou mot de passe incorrect" },
         { status: 401 },
       );
     }
 
-    const isValid = await bcrypt.compare(password, user.password);
-    if (!isValid) {
-      return NextResponse.json(
-        { error: "Email ou mot de passe incorrect" },
-        { status: 401 },
-      );
-    }
+    await prisma.loginAttempt.deleteMany({ where: { email: attemptEmail } });
 
     // Ajouter des points pour la première connexion
     if (!user.hasSeenOnboarding) {
