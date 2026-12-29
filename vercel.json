@@ -1,6 +1,10 @@
 {
   "crons": [
     {
+      "path": "/api/register-team/purge",
+      "schedule": "0 6 * * *"
+    },
+    {
       "path": "/api/events/check-ended",
       "schedule": "0 7 * * *"
     },

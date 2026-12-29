@@ -11,6 +11,7 @@ jest.mock("@/lib/prisma", () => ({
     event: { findMany: jest.fn(async () => []) },
     notification: { findFirst: jest.fn(), create: jest.fn() },
     feedback: { findUnique: jest.fn() },
+    pendingRegistration: { deleteMany: jest.fn(async () => ({ count: 0 })) },
   },
 }));
 
@@ -30,12 +31,13 @@ beforeEach(() => {
 });
 
 describe("Vercel crons", () => {
-  it("planifie les quatre tâches automatiques", () => {
+  it("planifie les cinq tâches automatiques", () => {
     expect(cronPaths.sort()).toEqual([
       "/api/events/check-ended",
       "/api/events/questionnaire-reminders",
       "/api/feedback/create-requests",
       "/api/notifications/send-reminders",
+      "/api/register-team/purge",
     ]);
   });
 
@@ -43,6 +45,19 @@ describe("Vercel crons", () => {
     const { GET } = await loadRoute(route);
     expect((await GET(cronRequest(route))).status).toBe(401);
     expect((await GET(cronRequest(route, "Bearer wrong"))).status).toBe(401);
+  });
+
+  it("supprime les inscriptions de plus de 7 jours sauf celles en cours de traitement", async () => {
+    const { prisma } = await import("@/lib/prisma");
+    const { GET } = await loadRoute("/api/register-team/purge");
+    const response = await GET(cronRequest("/api/register-team/purge", "Bearer cron-secret"));
+    expect(response.status).toBe(200);
+
+    const { where } = (prisma.pendingRegistration.deleteMany as jest.Mock).mock.calls[0][0];
+    expect(where.status).toEqual({ not: "PROCESSING" });
+    const age = Date.now() - where.createdAt.lt.getTime();
+    expect(age).toBeGreaterThanOrEqual(7 * 24 * 60 * 60 * 1000);
+    expect(age).toBeLessThan(7 * 24 * 60 * 60 * 1000 + 10_000);
   });
 
   it.each(cronPaths)("%s exécute la tâche sur le GET de Vercel", async (route) => {
